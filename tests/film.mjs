@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 const args = process.argv.slice(2), times = args.filter((a) => !isNaN(a)).map(Number);
 const D = { iphone: [webkit, { ...devices['iPhone 14'] }], phone: [chromium, { ...devices['iPhone 14'], defaultBrowserType: undefined }], desktop: [chromium, { viewport: { width: 1440, height: 900 } }] };
 const devs = Object.keys(D).filter((d) => args.includes(d));
-const T = times.length ? times : [0.8, 2.5, 5, 9, 11.5, 13.5, 16, 19, 22, 25.5, 28.5, 31, 33, 35.8, 39, 41.5, 44, 46.5, 48.5, 51, 54];
+const T = times.length ? times : [0.8, 2.5, 5, 9, 11.5, 13.5, 16, 19, 22, 25.5, 28.5, 31, 33, 35.8, 39, 41.5, 44, 46.5, 48.5, 51, 54, 58, 60, 61.5, 63, 65, 66.5, 68, 69, 72.5, 77];
 mkdirSync('tests/shots', { recursive: true });
 const server = await preview({ preview: { port: 4300 + Math.floor(Math.random() * 500) } }), url = server.resolvedUrls.local[0];
 let bad = 0;

@@ -17,20 +17,19 @@ function paperBump() {
 
 // Works out when each drop of ink should appear by walking along the strokes from
 // where the pen first touches down, so the writing flows instead of being wiped on.
-function handwriting() {
-  const cw = 1200, ch = 960, c = document.createElement('canvas'); c.width = cw; c.height = ch;
+export function handwriting(message, ch, rows, most) {
+  const cw = 1200, c = document.createElement('canvas'); c.width = cw; c.height = ch;
   const g = c.getContext('2d', { willReadFrequently: true });
   g.textBaseline = 'alphabetic'; g.fillStyle = '#fff';
-  const lines = MESSAGE.map((l) => l.replace(/\s*(❤️|❤)\s*$/u, ''));
+  const lines = message.map((l) => l.replace(/\s*(❤️|❤)\s*$/u, ''));
   const face = (px) => `${px}px "La Belle Aurore", cursive`;
   g.font = face(200);
-  const px = Math.min(215, (200 * cw * 0.84) / Math.max(...lines.map((l) => g.measureText(l).width)));
+  const px = Math.min(most, (200 * cw * 0.84) / Math.max(...lines.map((l) => g.measureText(l).width)));
   g.font = face(px); g.lineWidth = 3; g.strokeStyle = '#fff'; g.lineJoin = 'round';
-  const base = [ch * 0.44, ch * 0.75], regions = [];
+  const base = rows.map((r) => ch * r);
   lines.forEach((l, i) => {
-    const heart = l !== MESSAGE[i], w = g.measureText(l).width, x = i ? cw * 0.25 : (cw - w) / 2;
+    const heart = l !== message[i], w = g.measureText(l).width, x = i ? cw * 0.25 : (cw - w) / 2;
     g.fillText(l, x, base[i]); g.strokeText(l, x, base[i]);
-    regions.push([base[i] - px * 0.85, base[i] + px * 0.5]);
     if (heart) { // drawn in red ink, like the one in the message
       const s = px * 0.3, hx = x + w + px * 0.55, hy = base[i] - px * 0.26;
       g.fillStyle = '#f00'; g.beginPath(); g.moveTo(hx, hy + s);
@@ -46,7 +45,7 @@ function handwriting() {
     for (let q = 0; q < list.length; q++) { const a = list[q], x = a % w; for (const b of [a - w, a + w, x ? a - 1 : -1, x < w - 1 ? a + 1 : -1, a - w - 1, a - w + 1, a + w - 1, a + w + 1]) if (b >= 0 && b < w * h && ink[b] && !seen[b]) { seen[b] = 1; list.push(b); } }
     if (list.length < 6) continue;
     const left = list.reduce((m, a) => (a % w < m % w ? a : m)), y = (list.reduce((m, a) => m + Math.floor(a / w), 0) / list.length) * k;
-    parts.push({ list, left, x: left % w, line: y > (base[0] + base[1]) / 2 - px * 0.15 ? 1 : 0 });
+    parts.push({ list, left, x: left % w, line: base.length > 1 && y > (base[0] + base[1]) / 2 - px * 0.15 ? 1 : 0 });
   }
   parts.sort((a, b) => a.line - b.line || a.x - b.x);
   let clock = 0;
@@ -101,7 +100,7 @@ export function createLetter() {
   const heart = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), wax); heart.position.z = 0.03; seal.add(heart);
 
   // ---- the letter: three hinged panels
-  const ink = handwriting(), U = { uPen: { value: 0 }, tWhen: { value: ink.time }, tInk: { value: ink.alpha } };
+  const ink = handwriting(MESSAGE, 960, [0.44, 0.75], 215), U = { uPen: { value: 0 }, tWhen: { value: ink.time }, tInk: { value: ink.alpha } };
   const page = paper('#fbf3e4');
   page.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);

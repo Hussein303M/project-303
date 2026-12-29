@@ -2,6 +2,7 @@
 // timing of every single petal. The result is packed into two small float
 // textures that the shaders read, so all motion happens on the GPU.
 import * as THREE from 'three';
+import { growHeart } from './heart.js';
 
 let s = 20261229;
 export const rnd = () => ((s = (s * 48271) % 2147483647) - 1) / 2147483646;
@@ -65,7 +66,7 @@ fill(13, 'eucalyptus', 0.42, () => R(1.72, 1.95), () => R(0.95, 1.2), 0.0, 0.5);
 fill(11, 'eucalyptus', 0.55, () => R(1.25, 1.4), () => R(1.0, 1.25), 0.05, 0.95); // deeper in, so no gaps show
 
 // ---------------------------------------------------------------- timing (seconds)
-export const BEATS = { hero: 1.4, heroBloom: 9.6, others: 14.2, filler: 20.5, gather: 26.5, ribbon: 29.5, beauty: 33, letter: 39.5 };
+export const BEATS = { hero: 1.4, heroBloom: 9.6, others: 14.2, filler: 20.5, gather: 26.5, ribbon: 29.5, beauty: 33, letter: 39.5, farewell: 57, untie: 58.4, heart: 59.6, wake: 66.2, pulse: 68.4, name: 71 };
 let nf = 0, ng = 0, ne = 0;
 const flowersInOrder = plants.map((p, i) => i).filter((i) => i && !['gyp', 'eucalyptus'].includes(plants[i].kind))
   .sort((i, j) => plants[j].d.z + plants[j].d.y * 0.6 - plants[i].d.z - plants[i].d.y * 0.6); // front ones first, where she can see them
@@ -210,13 +211,21 @@ for (const p of plants) {
 // the hero's leaves on its stem, as in the reel
 for (const [y, phi, l] of [[-0.62, 2.7, 0.52], [-0.86, 0.15, 0.6]]) petal(plants[HERO], { phi, len: l, wid: 0.13, r0: 0.02, off: [0, y, 0], thC: 8, kC: 0, thO: 58, kO: 30, tip: 1.8, ruf: 0.02, cup: 0.25, min: 0, c0: C.greenDark, c1: C.green, leaf: 2 });
 
+growHeart({ plants, petal, rnd, R, blend, col, BEATS });
+
 export { plants };
 
+// Long lists wrap into side-by-side columns: some phones limit a texture's height.
+export const TALL = 2048;
+
 function pack(rows, cols) {
-  const tex = new THREE.DataTexture(new Float32Array(rows.flat()), cols, rows.length, THREE.RGBAFormat, THREE.FloatType);
+  const wide = Math.ceil(rows.length / TALL), high = Math.min(TALL, rows.length), data = new Float32Array(wide * high * cols * 4);
+  rows.forEach((r, i) => data.set(r, ((i % TALL) * wide + Math.floor(i / TALL)) * cols * 4));
+  const tex = new THREE.DataTexture(data, cols * wide, high, THREE.RGBAFormat, THREE.FloatType);
   tex.needsUpdate = true;
   return tex;
 }
-export const plantTex = pack(plants.map((p) => [...p.pA, p.scale, ...p.pB, p.spin, ...p.dA, p.tKnit, ...p.dB, p.tBloom, p.knit, p.bloom, p.phase, { eucalyptus: 0.55, gyp: 0.2 }[p.kind] ?? 0]), 5);
+export const plantTex = pack(plants.map((p) => [...p.pA, p.scale, ...p.pB, p.spin, ...p.dA, p.tKnit, ...p.dB, p.tBloom, p.knit, p.bloom, p.phase, { eucalyptus: 0.55, gyp: 0.2 }[p.kind] ?? 0,
+  ...p.pC, p.scaleC, ...p.dC, p.lag, p.extra ?? 0, ...p.tint]), 8);
 export const petalTex = pack(petals.map((p) => [
-  p.f, p.phi, p.L, p.seed, p.len, p.wid, p.r0, p.y0, p.thC * D, p.kC * D, p.thO * D, p.kO * D, p.tip, p.ruf, p.cup, p.min, ...p.c0, p.fill, ...p.c1, p.leaf, ...p.off, p.notch, p.twist, p.start ?? (1 - p.L) * 0.56 + p.seed * 0.06, p.dur ?? 0.4, 0]), 8);
+  p.f, p.phi, p.L, p.seed, p.len, p.wid, p.r0, p.y0, p.thC * D, p.kC * D, p.thO * D, p.kO * D, p.tip, p.ruf, p.cup, p.min, ...p.c0, p.fill, ...p.c1, p.leaf, ...p.off, p.notch, p.twist, p.start ?? (1 - p.L) * 0.56 + p.seed * 0.06, p.dur ?? 0.4, p.glow ?? 0]), 8);

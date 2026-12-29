@@ -6,8 +6,10 @@ import { createBouquet } from './bouquet.js';
 import { createRibbon } from './ribbon.js';
 import { createLetter } from './letter.js';
 import { createAir } from './air.js';
+import { createName } from './name.js';
+import { HC, beat } from './heart.js';
 import { BEATS, plants } from './plants.js';
-import { MESSAGE, OPENING } from './words.js';
+import { MESSAGE, NAME, OPENING } from './words.js';
 
 const params = new URLSearchParams(location.search); // ?t=30 freezes a moment, ?speed=4 hurries (both for testing)
 const phone = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
@@ -27,7 +29,8 @@ async function start() {
 
   const bouquet = createBouquet({ renderer, motes: phone ? 16000 : 26000, light: phone });
   const ribbon = createRibbon(), post = createLetter(), air = createAir(ratio, phone ? 110 : 170);
-  root.add(bouquet.group, ribbon.group, post.root, air.group);
+  const name = createName();
+  root.add(name.mesh, bouquet.group, ribbon.group, post.root, air.group);
   const { U } = bouquet;
 
   // A near-black room with a breath of rose light, and a floor polished like a mirror.
@@ -40,10 +43,10 @@ async function start() {
   floor.rotation.x = -Math.PI / 2; floorScene.add(floor);
 
   // ---------------------------------------------------------------- the film
-  const S = { t: 0, gather: 0, wrap: 0, tail: 0, bow: 0, gold: 0, petals: 0, glow: 0.25, arrive: 0, flap: 0, slide: 0, lift: 0, unfold: 0, pen: 0, touch: 0 };
+  const S = { t: 0, gather: 0, wrap: 0, tail: 0, bow: 0, gold: 0, petals: 0, glow: 0.25, arrive: 0, flap: 0, slide: 0, lift: 0, unfold: 0, pen: 0, touch: 0, strip: 0, heart: 0, core: 0, aura: 0, wake: 0, fall: 1, beat: 0, name: 0 };
   // r: distance, w: width that must fit on screen, el/az: angles in degrees, x/y/z: what we look at
   const cam = { r: 6.4, w: 2.9, az: -8, el: 3, x: 0, y: 3.55, z: 0.1, aside: 0 };
-  const END = 54, tl = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
+  const END = 77, tl = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
   const go = (at, dur, to, ease) => tl.to(cam, { duration: dur, ...to, ...(ease && { ease }) }, at);
   tl.to(S, { t: END, duration: END, ease: 'none' }, 0);
   tl.to(S, { glow: 0.6, duration: 9 }, 1);
@@ -74,6 +77,30 @@ async function start() {
   tl.to(S, { unfold: 1, duration: 2.1, ease: 'power1.inOut' }, L + 6.8);
   tl.to(S, { pen: 1, duration: 5.2, ease: 'none' }, L + 9.1);
   tl.call(() => { document.getElementById('said').textContent = MESSAGE.join(' '); }, null, L + 14.4);
+  // The letter folds itself away and leaves.
+  const F = BEATS.farewell, K = BEATS.heart;
+  tl.to(S, { unfold: 0, duration: 1.3, ease: 'power1.inOut' }, F);
+  tl.to(S, { lift: 0, duration: 1.4, ease: 'power2.inOut' }, F + 0.7);
+  tl.to(S, { slide: 0, duration: 1.1, ease: 'power1.inOut' }, F + 1.7);
+  tl.to(S, { flap: 0, duration: 0.8 }, F + 2.5);
+  tl.to(S, { arrive: 0, duration: 2, ease: 'power2.in' }, F + 2.7);
+  // The ribbon unties, the stems draw up, and the flowers rise and become a heart.
+  tl.to(S, { bow: 0, duration: 1.1, ease: 'power2.in' }, BEATS.untie);
+  tl.to(S, { tail: 0, duration: 1, ease: 'power2.in' }, BEATS.untie + 0.7);
+  tl.to(S, { wrap: 0, duration: 1.3, ease: 'power1.inOut' }, BEATS.untie + 1.2);
+  tl.to(S, { strip: 1, duration: 2.8 }, K - 0.2);
+  tl.to(S, { heart: 1, duration: 7, ease: 'none' }, K);
+  tl.to(S, { core: 1, duration: 5.2, ease: 'none' }, K + 2.6);
+  tl.to(S, { fall: 0, duration: 4 }, K);
+  tl.to(S, { glow: 0.45, duration: 6 }, K);
+  tl.to(S, { aura: 1, duration: 5 }, K + 2.6);
+  // It hangs dark for a moment; then light runs down it, and it lives.
+  tl.to(S, { wake: 3.7, duration: 3.8, ease: 'power1.inOut' }, BEATS.wake);
+  tl.to(S, { beat: 1, duration: 4, ease: 'power1.in' }, BEATS.pulse); // faint at first, then sure of itself
+  go(F + 0.6, 6.2, { aside: 0, r: 10.4, w: 4.4, el: 9, az: -22, y: 2.3 });
+  go(F + 6.8, 12, { r: 7.7, w: innerWidth > innerHeight ? 2.35 : 2.6, el: 5, az: 12, y: 2.2 });
+  tl.to(S, { name: 1.16, duration: 3.5, ease: 'none' }, BEATS.name);
+  tl.call(() => { document.getElementById('said').textContent = NAME; }, null, BEATS.name + 3);
   tl.timeScale(Number(params.get('speed')) || 1);
 
   // ---------------------------------------------------------------- her hand on it
@@ -116,8 +143,9 @@ async function start() {
     speak(time);
     U.uT.value = S.t + Math.max(0, time - END); U.uGather.value = S.gather;
     const live = U.uT.value;
-    ribbon.set(S);
-    air.set(live + 1 + Math.min(0, time), S.gold, S.petals + Math.max(0, time - END));
+    ribbon.set(S); bouquet.moment(S);
+    beat(Math.max(0, live - BEATS.pulse) * 1.02 % 1, U.uPulse.value).multiplyScalar(S.beat); // about 61 beats a minute
+    air.set(live + 1 + Math.min(0, time), S.gold, S.petals + Math.max(0, time - END), S.fall);
     lampU.uGlow.value = S.glow;
 
     const k = rest(), env = post.envelope, pg = post.letter, bob = Math.sin(live * 0.9) * 0.018;
@@ -127,7 +155,7 @@ async function start() {
     env.rotation.set(k.envR[0] + far * 0.7, k.envR[1] - far * 2.6, k.envR[2] + far * 0.8);
     env.scale.setScalar(k.envS * mix(0.7, 1, S.arrive));
     post.flap.rotation.x = S.flap * -2.96; post.flap.position.set(0, 0.54 - S.flap * 0.012, -S.flap * 0.012);
-    post.fold(S.unfold); post.pen.value = S.pen;
+    post.fold(S.unfold); post.pen.value = S.unfold > 0.03 ? S.pen : 0;
     // Rides inside the envelope, then rises out of it and comes forward to be read.
     env.updateMatrix(); pg.visible = S.flap > 0.4;
     A.set(0, mix(-0.26, 0.78, S.slide), 0.002).applyMatrix4(env.matrix); B.set(...k.page); B.y += bob * 0.7;
@@ -137,13 +165,18 @@ async function start() {
 
     hand.az += (hand.taz - hand.az) * 0.09; hand.el += (hand.tel - hand.el) * 0.09;
     if (!hand.down) { hand.taz *= 0.992; hand.tel *= 0.992; } // it drifts back to its best side
-    const drift = Math.max(0, Math.min(1, (live - END + 3) / 6)) * Math.sin(live * 0.16) * 5;
+    const drift = Math.max(0, Math.min(1, (live - END + 3) / 6)) * Math.sin((live - END) * 0.16) * 14; // an unhurried turn, side to side
     const w = mix(cam.w, wide ? 8.3 : 4.25, cam.aside), r = Math.max(cam.r, w / (2 * tan * aspect));
     const az = rad(cam.az + hand.az + drift), e = rad(Math.max(1.5, Math.min(80, cam.el + hand.el)));
     aim.set(cam.x + cam.aside * (wide ? 1.4 : 0), mix(cam.y, wide ? 2.2 : 1.62, cam.aside), cam.z);
+    aim.y -= S.heart * (wide ? 0.2 : 0.3); // room for the words
     eye.set(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)).multiplyScalar(r).add(aim);
     eye.y = Math.max(0.15, eye.y);
     camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
+    // The last words always face her, just under the heart.
+    name.U.uPen.value = S.name; name.U.uPulse.value = U.uPulse.value.z;
+    A.setFromMatrixColumn(camera.matrixWorld, 1); B.setFromMatrixColumn(camera.matrixWorld, 2);
+    name.mesh.position.set(...HC).addScaledVector(A, wide ? -1.42 : -1.6).addScaledVector(B, 1.3); name.mesh.quaternion.copy(camera.quaternion); name.mesh.scale.setScalar(wide ? 0.58 : 0.66);
   }
 
   let frames = 0;
@@ -151,10 +184,10 @@ async function start() {
     if (frames++ % (phone ? 4 : 2) === 0) bouquet.shadows();
     renderer.clear(); renderer.render(roomScene, full);
     // First the reflection: the same world, upside down, under a dark polish.
-    root.scale.y = -1; U.uMirror.value = 1; U.uEye.value.copy(eye).setY(-eye.y); post.root.visible &&= wide; post.letter.visible &&= S.lift < 0.02;
+    root.scale.y = -1; U.uMirror.value = 1; U.uEye.value.copy(eye).setY(-eye.y); post.root.visible &&= wide; post.letter.visible &&= S.lift < 0.02; name.mesh.visible = false;
     renderer.render(scene, camera);
     renderer.render(floorScene, camera); renderer.clearDepth();
-    root.scale.y = 1; U.uMirror.value = 0; U.uEye.value.copy(eye); post.root.visible = S.arrive > 0; post.letter.visible = S.flap > 0.4;
+    root.scale.y = 1; U.uMirror.value = 0; U.uEye.value.copy(eye); post.root.visible = S.arrive > 0; post.letter.visible = S.flap > 0.4; name.mesh.visible = S.name > 0;
     renderer.render(scene, camera);
   }
 
@@ -163,6 +196,8 @@ async function start() {
     window.__show = (t, view) => { tl.seek(Math.max(0, Math.min(t, END - 0.001)), true); if (view) Object.assign(cam, view); hand.az = hand.taz; hand.el = hand.tel; pose(t); frames = 0; draw(); };
     window.__show(Number(params.get('t'))); addEventListener('resize', () => window.__show(tl.time()));
   } else {
+    // Rehearse once, unseen, so nothing has to load or compile when its moment comes.
+    for (const t of [L + 6, K + 4, END - 0.01, 0]) { tl.seek(t, true); pose(t || -LEAD); draw(); }
     let time = -LEAD, last = 0, slow = 0, seen = 0;
     renderer.setAnimationLoop((now) => {
       const dt = Math.min(0.1, last ? (now - last) / 1000 : 0); last = now;

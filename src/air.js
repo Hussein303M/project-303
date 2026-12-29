@@ -24,20 +24,21 @@ export function createAir(px, count) {
   for (let i = 0; i < p.count; i++) { const v = p.getY(i) + 0.5, u = p.getX(i) * 2, w = v ** 0.6 * Math.sqrt(Math.max(0, 1 - v ** 5)) + 0.08 * (1 - v); p.setXYZ(i, u * w * 0.5, v - 0.5, 0.22 * u * u * w + 0.35 * (v - 0.4) ** 2 + 0.03 * Math.sin(u * 5 + v * 4) * v); }
   pg.computeVertexNormals();
   const fall = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.75, side: THREE.DoubleSide, envMapIntensity: 0.7 }), m);
+  fall.instanceMatrix.setUsage(THREE.DynamicDrawUsage); // rewritten every frame
   fall.frustumCulled = false; group.add(fall);
   const drops = Array.from({ length: m }, (_, i) => { const a = Math.random() * 6.283, r = 0.7 + 2.6 * Math.random(); fall.setColorAt(i, new THREE.Color(['#f0aeb8', '#f7cdcf', '#fbf0e0', '#e898a6', '#f3dcc0'][i % 5])); return { x: Math.cos(a) * r, z: Math.sin(a) * r, v: 0.32 + 0.4 * Math.random(), s: 0.1 + 0.13 * Math.random(), o: Math.random() * 6.4, p: Math.random() * 6.283, w: 0.6 + Math.random() }; });
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
   return {
     group,
-    set(t, goldness, petalT) { // petalT: seconds since petals began to fall
-      U.uT.value = t; U.uGold.value = goldness; fall.visible = petalT > 0;
+    set(t, goldness, petalT, amount = 1) { // petalT: seconds since petals began to fall
+      U.uT.value = t; U.uGold.value = goldness; fall.visible = petalT > 0 && amount > 0;
       if (!fall.visible) return;
       drops.forEach((d, i) => {
         const span = 6.4, y0 = petalT * d.v - d.o * 0.8, y = 5.9 - (((y0 % span) + span) % span), born = y0 > 0 ? 1 : 0;
         const sway = petalT * d.w + d.p;
         pos.set(d.x + Math.sin(sway) * 0.34, y, d.z + Math.cos(sway * 0.8) * 0.28);
         e.set(Math.sin(sway * 1.1) * 1.2 + 0.6, sway * 0.7, Math.cos(sway) * 0.9); q.setFromEuler(e);
-        const k = d.s * born * Math.min(1, Math.max(0, y / 0.35)) * Math.min(1, (5.9 - y) * 2.5);
+        const k = d.s * amount * born * Math.min(1, Math.max(0, y / 0.35)) * Math.min(1, (5.9 - y) * 2.5);
         fall.setMatrixAt(i, M.compose(pos, q, sc.setScalar(Math.max(k, 1e-5))));
       });
       fall.instanceMatrix.needsUpdate = true;
