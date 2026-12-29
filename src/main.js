@@ -7,7 +7,7 @@ import { createRibbon } from './ribbon.js';
 import { createLetter } from './letter.js';
 import { createAir } from './air.js';
 import { BEATS, plants } from './plants.js';
-import { MESSAGE } from './words.js';
+import { MESSAGE, OPENING } from './words.js';
 
 const params = new URLSearchParams(location.search); // ?t=30 freezes a moment, ?speed=4 hurries (both for testing)
 const phone = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
@@ -83,6 +83,21 @@ async function start() {
   el.addEventListener('pointermove', (e) => { if (!hand.down) return; hand.taz -= (e.clientX - hand.x) * 0.28; hand.tel = Math.max(-8, Math.min(66, hand.tel + (e.clientY - hand.y) * 0.22)); hand.x = e.clientX; hand.y = e.clientY; });
   for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => (hand.down = false));
 
+  // Her opening line: it arrives word by word, waits to be read, then lifts away. The film starts at 0.
+  const LEAD = 6.4, opening = document.getElementById('opening');
+  const said = OPENING.flatMap((phrase) => {
+    const line = document.createElement('b'); opening.append(line, ' ');
+    return phrase.split(' ').map((w) => { const s = document.createElement('span'); s.textContent = w; line.append(s, ' '); return s; });
+  });
+  const ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+  function speak(time) {
+    opening.style.display = time < 0 ? '' : 'none';
+    if (time < 0) said.forEach((s, i) => {
+      const on = ease((time + LEAD - 0.4 - i * 0.16) / 0.8), off = ease((time + 1.35 - i * 0.05) / 0.9);
+      s.style.opacity = on * (1 - off); s.style.transform = `translateY(${((1 - on) * 0.25 - off * 0.3).toFixed(3)}em)`; s.style.filter = on * (1 - off) < 1 ? `blur(${((1 - on) * 5 + off * 7).toFixed(2)}px)` : 'none';
+    });
+  }
+
   let aspect = 1, wide = true;
   function size() {
     aspect = innerWidth / innerHeight; wide = aspect > 1;
@@ -98,10 +113,11 @@ async function start() {
     : { env: [0, 0.5, 2.1], envR: [-0.1, 0.06, -0.05], envS: 1.12, page: [0, 0.5, 2.6], pageR: [-0.1, 0, 0.018], pageS: 1.62, down: -0.35 });
 
   function pose(time) {
+    speak(time);
     U.uT.value = S.t + Math.max(0, time - END); U.uGather.value = S.gather;
     const live = U.uT.value;
     ribbon.set(S);
-    air.set(live + 1, S.gold, S.petals + Math.max(0, time - END));
+    air.set(live + 1 + Math.min(0, time), S.gold, S.petals + Math.max(0, time - END));
     lampU.uGlow.value = S.glow;
 
     const k = rest(), env = post.envelope, pg = post.letter, bob = Math.sin(live * 0.9) * 0.018;
@@ -143,14 +159,14 @@ async function start() {
   }
 
   if (params.has('t')) {
-    tl.seek(Math.min(Number(params.get('t')), END - 0.001), true);
-    window.__show = (t, view) => { tl.seek(Math.min(t, END - 0.001), true); if (view) Object.assign(cam, view); hand.az = hand.taz; hand.el = hand.tel; pose(t); frames = 0; draw(); };
+    tl.seek(Math.max(0, Math.min(Number(params.get('t')), END - 0.001)), true);
+    window.__show = (t, view) => { tl.seek(Math.max(0, Math.min(t, END - 0.001)), true); if (view) Object.assign(cam, view); hand.az = hand.taz; hand.el = hand.tel; pose(t); frames = 0; draw(); };
     window.__show(Number(params.get('t'))); addEventListener('resize', () => window.__show(tl.time()));
   } else {
-    let time = 0, last = 0, slow = 0, seen = 0;
+    let time = -LEAD, last = 0, slow = 0, seen = 0;
     renderer.setAnimationLoop((now) => {
       const dt = Math.min(0.1, last ? (now - last) / 1000 : 0); last = now;
-      time += dt * tl.timeScale(); tl.time(Math.min(time, END), false);
+      time += dt * tl.timeScale(); tl.time(Math.max(0, Math.min(time, END)), false);
       // If a phone struggles, soften the resolution rather than drop frames.
       if (++seen > 40 && dt < 0.1) { slow = slow * 0.97 + dt * 0.03; if (slow > 0.024 && ratio > 1.3 && seen > 90) { ratio = Math.max(1.25, ratio - 0.25); seen = 0; slow = 0.016; size(); } }
       pose(time); draw(); window.__time = time;

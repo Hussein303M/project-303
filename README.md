@@ -12,7 +12,7 @@ npm test          # photograph the film on iPhone (Safari engine) and desktop
 node tests/flowers.mjs   # close-up portraits of each flower as it opens
 ```
 
-- **The message** in the letter: `src/words.js`
+- **The opening line** and **the message** in the letter: `src/words.js`
 - **The glowing dust** the flowers form from: `src/bouquet.js`
 - **Which flowers, where, and what colours:** `src/plants.js` (also `BEATS`, the timing)
 - **Camera and sequence:** the timeline in `src/main.js`
