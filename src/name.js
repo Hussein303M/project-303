@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { handwriting } from './letter.js';
 
 export function createName(text, halo, spread = 2) {
-  const ink = handwriting([text.replace(' ', '\u2009')], 480, [0.55], 270);
+  const ink = handwriting([text], 480, [0.55], 270);
   // a soft copy of the writing, for its glow
   const w = 200, h = 80, c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high'; g.drawImage(ink.alpha.image, 0, 0, w, h);

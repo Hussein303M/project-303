@@ -10,7 +10,8 @@ import { createName } from './name.js';
 import { HC, beat } from './heart.js';
 import { BEATS, plants } from './plants.js';
 import { createEye } from './eye.js';
-import { EYES, MESSAGE, NAME, OPENING } from './words.js';
+import { createSound } from './sound.js';
+import { EYES, LAST, MESSAGE, NAME, OPENING, SONG } from './words.js';
 
 const params = new URLSearchParams(location.search); // ?t=30 freezes a moment, ?speed=4 hurries (both for testing)
 const phone = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
@@ -30,7 +31,7 @@ async function start() {
 
   const bouquet = createBouquet({ renderer, motes: phone ? 16000 : 26000, light: phone });
   const ribbon = createRibbon(), post = createLetter(), air = createAir(ratio, phone ? 110 : 170);
-  const name = createName(NAME, [0.95, 0.1, 0.09]), eyes = createName(EYES, [1, 0.42, 0.08], 1.1), vision = createEye({ light: phone, px: 1000 });
+  const name = createName(NAME.replace(' ', '\u2009'), [0.95, 0.1, 0.09]), eyes = createName(EYES, [1, 0.42, 0.08], 1.1), vision = createEye({ light: phone, px: 1000 });
   const FAR = 90; vision.root.position.set(HC[0], HC[1], HC[2] - FAR); scene.add(vision.root, eyes.mesh); // the eye waits far behind the heart
   root.add(name.mesh, bouquet.group, ribbon.group, post.root, air.group);
   const { U } = bouquet;
@@ -45,10 +46,10 @@ async function start() {
   floor.rotation.x = -Math.PI / 2; floorScene.add(floor);
 
   // ---------------------------------------------------------------- the film
-  const S = { t: 0, gather: 0, wrap: 0, tail: 0, bow: 0, gold: 0, petals: 0, glow: 0.25, arrive: 0, flap: 0, slide: 0, lift: 0, unfold: 0, pen: 0, touch: 0, strip: 0, heart: 0, core: 0, aura: 0, wake: 0, fall: 1, beat: 0, name: 0, bye: 0, still: 0, hole: 0, el: 90, near: 0, face: 0, iris: 0.3, blue: 0, dawn: 0, dim: 0, eyes: 0 };
+  const S = { t: 0, gather: 0, wrap: 0, tail: 0, bow: 0, gold: 0, petals: 0, glow: 0.25, arrive: 0, flap: 0, slide: 0, lift: 0, unfold: 0, pen: 0, touch: 0, strip: 0, heart: 0, core: 0, aura: 0, wake: 0, fall: 1, beat: 0, name: 0, bye: 0, still: 0, hole: 0, el: 90, near: 0, face: 0, iris: 0.3, blue: 0, dawn: 0, dim: 0, eyes: 0, shut: 0, dark: 0, last: 0, last2: 0 };
   // r: distance, w: width that must fit on screen, el/az: angles in degrees, x/y/z: what we look at
   const cam = { r: 6.4, w: 2.9, az: -8, el: 3, x: 0, y: 3.55, z: 0.1, aside: 0 };
-  const HEART = 77, END = 103, tl = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
+  const HEART = 77, EYE = 103, END = 120, tl = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
   const go = (at, dur, to, ease) => tl.to(cam, { duration: dur, ...to, ...(ease && { ease }) }, at);
   tl.to(S, { t: END, duration: END, ease: 'none' }, 0);
   tl.to(S, { glow: 0.6, duration: 9 }, 1);
@@ -123,6 +124,12 @@ async function start() {
   tl.to(S, { face: 1, dim: 1, duration: 4 }, BEATS.rise + 3.6);
   tl.to(S, { eyes: 1.16, duration: 3.4, ease: 'none' }, BEATS.eyes);
   tl.call(() => { document.getElementById('said').textContent = EYES; }, null, BEATS.eyes + 3);
+  // It looks at her a while longer, then closes, slowly, and there are only the last words.
+  tl.to(S, { shut: 1, duration: 2.6, ease: 'sine.inOut' }, 106.6);
+  tl.to(S, { dark: 1, duration: 3 }, 108.6);
+  tl.to(S, { last: 1.16, duration: 3.6, ease: 'none' }, 112.2);
+  tl.to(S, { last2: 1.16, duration: 2.8, ease: 'none' }, 115.8);
+  tl.call(() => { document.getElementById('said').textContent = LAST.join(', '); }, null, 118.6);
   tl.timeScale(Number(params.get('speed')) || 1);
 
   // ---------------------------------------------------------------- her hand on it
@@ -209,7 +216,7 @@ async function start() {
   function fly(live, from) {
     const x = Math.min(1, (live - BEATS.dive) / 9.6), gone = 1 - (1 - x ** 3) ** 2.2; // slow through the petals, fast through the dark, gentle on arrival
     const low = span(3.4, 3.1), front = span(wide ? 7.8 : 6.1, wide ? 6.6 : 6), to = mix(low, front, S.near), dist = mix(FAR + from, to, gone);
-    const idle = Math.max(0, live - END + 4), sway = Math.sin(idle * 0.21) * 3 * Math.min(1, idle / 6);
+    const idle = Math.max(0, live - EYE + 4), sway = Math.sin(idle * 0.21) * 3 * Math.min(1, idle / 6);
     turn.set(rad(90 - S.el) + rad(hand.el * 0.35) * S.face, rad(hand.az * 0.35 + sway) * S.face, rad((1 - Math.abs(S.el - 13) / 77) * -7));
     camera.quaternion.setFromEuler(turn);
     aim.set(0, S.near * (wide ? -0.02 : -0.55), 0.35 * (1 - S.el / 90)).add(vision.root.position);
@@ -232,14 +239,26 @@ async function start() {
       for (const [every, first] of [[5.4, 4.1], [16.2, 4.52]]) { const p = (t - first) % every; if (t > first && p < 0.42) shut = Math.max(shut, p < 0.13 ? ease(p / 0.13) : 1 - ease((p - 0.17) / 0.25)); } // now and then, twice
     }
     V.uGaze.value.set(gx - Math.max(-0.4, Math.min(0.4, hand.az * 0.012)), gy + Math.max(-0.2, Math.min(0.2, hand.el * 0.008)));
-    V.uOpen.value = 1 - shut; V.uPupil.value = 0.035 * Math.sin(live * 0.7) + 0.03 * U.uPulse.value.z * S.face + 0.05 * (1 - S.face) + 0.06 * S.face;
+    V.uOpen.value = 1 - Math.max(shut, S.shut); V.uPupil.value = 0.035 * Math.sin(live * 0.7) + 0.03 * U.uPulse.value.z * S.face + 0.05 * (1 - S.face) + 0.06 * S.face;
     eyes.mesh.visible = S.eyes > 0; eyes.U.uPen.value = S.eyes; eyes.U.uPulse.value = U.uPulse.value.z;
     A.setFromMatrixColumn(camera.matrixWorld, 1); B.setFromMatrixColumn(camera.matrixWorld, 2);
     eyes.mesh.position.copy(vision.root.position).addScaledVector(A, wide ? -2.0 : -2.5).addScaledVector(B, 1.4); eyes.mesh.quaternion.copy(camera.quaternion); eyes.mesh.scale.setScalar(wide ? 0.8 : 1.3);
   }
 
+  // The dark she ends in, and what is written there.
+  const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1), night = new THREE.Scene(), last = LAST.map((l) => createName(l, [1, 0.42, 0.08], 1.1));
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ color: 0, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); shade.renderOrder = -1;
+  night.add(shade, ...last.map((l) => l.mesh));
+  function ending() {
+    flat.left = -aspect; flat.right = aspect; flat.updateProjectionMatrix(); shade.material.opacity = S.dark;
+    const s = Math.min(0.92, aspect * 0.86);
+    last.forEach((l, i) => { l.mesh.visible = (i ? S.last2 : S.last) > 0; l.U.uPen.value = i ? S.last2 : S.last; l.U.uPulse.value = 0.5 + 0.5 * Math.sin(U.uT.value * 1.1); l.mesh.scale.setScalar(s * (i ? 0.8 : 1)); l.mesh.position.y = 0.08 + s * (i ? -0.24 : 0.2); });
+    renderer.render(night, flat);
+  }
+
   let frames = 0;
   function draw() {
+    if (S.dark === 1) { renderer.clear(); ending(); return; } // nothing else is left to see
     const here = root.visible, floored = S.bye < 1;
     if (here && frames++ % (phone ? 4 : 2) === 0) bouquet.shadows();
     renderer.clear(); renderer.render(roomScene, full);
@@ -252,6 +271,7 @@ async function start() {
     }
     root.scale.y = 1; U.uMirror.value = 0; U.uEye.value.copy(eye); post.root.visible = S.arrive > 0; post.letter.visible = S.flap > 0.4; name.mesh.visible = S.name > 0 && S.bye < 1;
     renderer.render(scene, camera);
+    if (S.dark > 0) ending();
   }
 
   if (params.has('t')) {
@@ -260,14 +280,18 @@ async function start() {
     window.__show(Number(params.get('t'))); addEventListener('resize', () => window.__show(tl.time()));
   } else {
     // Rehearse once, unseen, so nothing has to load or compile when its moment comes.
-    for (const t of [L + 6, K + 4, HEART, D + 3, END - 0.01, 0]) { tl.seek(t, true); pose(t || -LEAD); draw(); }
-    let time = -LEAD, last = 0, slow = 0, seen = 0;
+    for (const t of [L + 6, K + 4, HEART, D + 3, EYE, 110, END - 0.01, 0]) { tl.seek(t, true); pose(t || -LEAD); draw(); }
+    let time = -LEAD, then = 0, slow = 0, seen = 0, playing = false;
+    const sound = createSound({ song: SONG, beats: BEATS, lead: LEAD, end: END }), open = document.getElementById('open'), again = document.getElementById('again');
+    const begin = () => { time = -LEAD; playing = true; hand.taz = hand.tel = 0; document.getElementById('said').textContent = ''; sound.open(); for (const b of [open, again]) { b.classList.remove('on'); b.tabIndex = -1; b.blur(); } };
+    open.addEventListener('click', begin); again.addEventListener('click', begin); open.classList.add('on'); window.__loud = () => sound.level();
     renderer.setAnimationLoop((now) => {
-      const dt = Math.min(0.1, last ? (now - last) / 1000 : 0); last = now;
-      time += dt * tl.timeScale(); tl.time(Math.max(0, Math.min(time, END)), false);
+      const dt = Math.min(0.1, then ? (now - then) / 1000 : 0); then = now;
+      if (playing) time += dt * tl.timeScale(); tl.time(Math.max(0, Math.min(time, END)), false);
       // If a phone struggles, soften the resolution rather than drop frames.
       if (++seen > 40 && dt < 0.1) { slow = slow * 0.97 + dt * 0.03; if (slow > 0.024 && ratio > 1.3 && seen > 90) { ratio = Math.max(1.25, ratio - 0.25); seen = 0; slow = 0.016; size(); } }
       pose(time); draw(); window.__time = time;
+      if (playing) { sound.at(time, Math.max(0, U.uT.value - BEATS.pulse) * 1.02, S.beat); if (time > END && !again.classList.contains('on')) { again.classList.add('on'); again.tabIndex = 0; } }
     });
   }
   window.__plants = plants; window.__info = () => ({ ...renderer.info.render, ratio }); window.__ready = true;

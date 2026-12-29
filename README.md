@@ -16,6 +16,7 @@ node tests/flowers.mjs   # close-up portraits of each flower as it opens
 - **The glowing dust** the flowers form from: `src/bouquet.js`
 - **The heart** the bouquet turns into (shape, colours, beat): `src/heart.js`. The words under it: `src/words.js`
 - **The eye** at the end (shape, colours, lashes): `src/eye.js`. The way into it, and its glances and blinks: `fly` and `look` in `src/main.js`
+- **The sound**: `src/sound.js`. The song goes in a `public` folder; its file name and which seconds to play are in `SONG` in `src/words.js`, next to the last words (`LAST`)
 - **Which flowers, where, and what colours:** `src/plants.js` (also `BEATS`, the timing)
 - **Camera and sequence:** the timeline in `src/main.js`
 - Petal shapes and light: `src/glsl.js`. Ribbon, letter, petals in the air: their own files.

@@ -14,6 +14,14 @@
       #opening { position: fixed; inset: 0; z-index: 1; margin: 0; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: .1em .42em; padding: 0 max(28px, calc(50vw - 9.2em)) 4vh; font: clamp(34px, 9.4vmin, 68px)/1.25 'La Belle Aurore', cursive; color: #f6dcd2; text-shadow: 0 0 .5em rgb(240 160 140 / .4); pointer-events: none; }
       #opening b { font-weight: inherit; white-space: nowrap; }
       #opening span { display: inline-block; opacity: 0; }
+      .quiet { position: fixed; z-index: 2; left: 50%; transform: translateX(-50%); padding: 18px 30px; border: 0; background: none; color: #f6dcd2; font: 30px/1.2 'La Belle Aurore', cursive; text-shadow: 0 0 .6em rgb(240 160 140 / .55); cursor: pointer; opacity: 0; pointer-events: none; transition: opacity 1.1s; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
+      .quiet.on { opacity: .9; pointer-events: auto; }
+      .quiet:focus-visible { outline: 1px solid rgb(246 220 210 / .5); outline-offset: -6px; border-radius: 99px; }
+      #open { inset: 0; left: 0; transform: none; width: 100%; font-size: clamp(32px, 8vmin, 46px); }
+      #open:focus-visible { outline: none; }
+      #open.on { animation: breathe 3.2s 1.1s ease-in-out infinite; }
+      @keyframes breathe { 50% { opacity: .5; } }
+      #again { bottom: max(5vh, env(safe-area-inset-bottom)); font-size: 26px; }
       #said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       #sorry { position: fixed; inset: 0; display: grid; place-items: center; color: #f0d9d3; font: italic 20px/1.5 Georgia, serif; text-align: center; padding: 32px; }
     </style>
@@ -21,6 +29,8 @@
   <body>
     <p id="opening"></p>
     <p id="said" aria-live="polite"></p>
+    <button id="open" class="quiet">tap to open</button>
+    <button id="again" class="quiet" tabindex="-1">again</button>
     <noscript><p id="sorry">Please turn on JavaScript to see this.</p></noscript>
     <script type="module" src="/src/main.js"></script>
   </body>
