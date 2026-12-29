@@ -1,0 +1,22 @@
+{
+  "name": "project-303",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "placeholders": "node tests/placeholders.mjs",
+    "test": "node tests/journey.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "vite": "^8.4.6"
+  },
+  "dependencies": {
+    "@fontsource/courier-prime": "^6.0.0",
+    "@fontsource/im-fell-double-pica": "^6.0.0",
+    "@fontsource/pinyon-script": "^6.0.1"
+  }
+}
