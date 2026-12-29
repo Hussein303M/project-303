@@ -9,6 +9,7 @@ npm run dev       # open it here, or on a phone on the same Wi-Fi
 npm run build     # finished site in dist/
 npm run deploy    # publish to GitHub Pages
 npm test          # photograph the film on iPhone (Safari engine) and desktop
+node tests/flowers.mjs   # close-up portraits of each flower as it opens
 ```
 
 - **Words** in the petals, and the message in the letter: `src/words.js`

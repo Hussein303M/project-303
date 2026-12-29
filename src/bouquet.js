@@ -37,7 +37,7 @@ function atlasTexture(aniso) {
   return { t, wide, ratio: 1024 / h };
 }
 
-export function createBouquet({ renderer, words: wordCount }) {
+export function createBouquet({ renderer, words: wordCount, light }) {
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const U = {
     uT: { value: 0 }, uGather: { value: 0 }, uWind: { value: 1 }, tPlant: { value: plantTex }, tPetal: { value: petalTex }, tThread: { value: threadTexture(aniso) },
@@ -61,9 +61,10 @@ export function createBouquet({ renderer, words: wordCount }) {
   }
 
   // ---- petals and leaves: every one its own curved surface
-  const grid = new THREE.PlaneGeometry(2, 1, 8, 13);
-  grid.translate(0, 0.5, 0);
-  add(instanced(grid, petals.length, { aId: [1, petals.map((_, i) => i)] }), /* glsl */ `
+  // (hair-fine stamens get a much simpler mesh, and phones a slightly lighter one)
+  const fine = (p) => p.wid * p.len < 0.0075, ids = petals.map((_, i) => i);
+  for (const [across, along, set] of [[...(light ? [6, 10] : [8, 13]), ids.filter((i) => !fine(petals[i]))], [2, 5, ids.filter((i) => fine(petals[i]))]])
+  add(instanced(new THREE.PlaneGeometry(2, 1, across, along).translate(0, 0.5, 0), set.length, { aId: [1, set] }), /* glsl */ `
     attribute float aId;
     varying vec3 vP, vN, vC0, vC1; varying vec2 vUv; varying vec4 vK; varying vec3 vT;
     void main() {
@@ -101,6 +102,7 @@ export function createBouquet({ renderer, words: wordCount }) {
       base = mix(base, vC0 * .8, leaf * smoothstep(.07, .0, au) * .5);
       base = mix(base * (.40 + .52 * base), base * 1.12, smoothstep(.1, .75, ink));                                      // the words stand proud of the petal
       base = mix(base, min(vec3(1.), base * 1.25 + .06), rim * .5 * (1. - leaf)); // pale edges
+      base *= 1. - .075 * (1. - leaf) * (.5 + .5 * sin(vUv.x * 34. + sin(vUv.y * 5.) * 1.5)) * (1. - rim); // fine veins
       base = mix(vec3(.9), base, smoothstep(0., .22, come));        // white as it lands, then colour
       float ao = mix(.38, 1., smoothstep(0., .5, vUv.y)) * vK.w;
       gl_FragColor = vec4(lit(vP, normalize(vN), base, ao, mix(.9, .45, leaf)), 1.);
@@ -180,7 +182,7 @@ export function createBouquet({ renderer, words: wordCount }) {
   // ---- the words themselves, flying in to become petals
   const atlas = atlasTexture(aniso), W = { t: [], s: [], w: [] };
   const own = plants.map(() => []);
-  petals.forEach((p, i) => own[p.f].push(i));
+  petals.forEach((p, i) => fine(p) || own[p.f].push(i));
   const share = (p) => (p.id === HERO ? 0.3 : { peony: 1, ranunculus: 0.75, tulip: 0.7, lisianthus: 0.6, eucalyptus: 0.35, gyp: 0 }[p.kind]);
   const total = plants.reduce((a, p) => a + (p.id === HERO ? 0 : share(p)), 0);
   for (const p of plants) {

@@ -8,7 +8,7 @@ import { createBouquet } from './bouquet.js';
 import { createRibbon } from './ribbon.js';
 import { createLetter } from './letter.js';
 import { createAir } from './air.js';
-import { BEATS } from './plants.js';
+import { BEATS, plants } from './plants.js';
 import { MESSAGE } from './words.js';
 
 const params = new URLSearchParams(location.search); // ?t=30 freezes a moment, ?speed=4 hurries (both for testing)
@@ -27,7 +27,7 @@ async function start() {
   const key = new THREE.DirectionalLight('#ffeedd', 2.3); key.position.set(-4.4, 7, 5.5); const rim = new THREE.DirectionalLight('#f0b8b8', 1.1); rim.position.set(5, 3, -5);
   scene.add(key, rim);
 
-  const bouquet = createBouquet({ renderer, words: phone ? 9000 : 13000 });
+  const bouquet = createBouquet({ renderer, words: phone ? 9000 : 13000, light: phone });
   const ribbon = createRibbon(), post = createLetter(), air = createAir(ratio, phone ? 110 : 170);
   root.add(bouquet.group, ribbon.group, post.root, air.group);
   const { U } = bouquet;
@@ -147,7 +147,7 @@ async function start() {
 
   if (params.has('t')) {
     tl.seek(Math.min(Number(params.get('t')), END - 0.001), true);
-    window.__show = (t) => { tl.seek(Math.min(t, END - 0.001), true); hand.az = hand.taz; hand.el = hand.tel; pose(t); frames = 0; draw(); };
+    window.__show = (t, view) => { tl.seek(Math.min(t, END - 0.001), true); if (view) Object.assign(cam, view); hand.az = hand.taz; hand.el = hand.tel; pose(t); frames = 0; draw(); };
     window.__show(Number(params.get('t'))); addEventListener('resize', () => window.__show(tl.time()));
   } else {
     let time = 0, last = 0, slow = 0, seen = 0;
@@ -159,7 +159,7 @@ async function start() {
       pose(time); draw(); window.__time = time;
     });
   }
-  window.__info = () => ({ ...renderer.info.render, ratio }); window.__ready = true;
+  window.__plants = plants; window.__info = () => ({ ...renderer.info.render, ratio }); window.__ready = true;
 }
 
 start().catch((e) => {

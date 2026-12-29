@@ -26,18 +26,19 @@ Plant getPlant(float id) {
   return q;
 }
 
-struct Petal { vec4 a, b, th, s, c0, c1; vec3 off; };
+struct Petal { vec4 a, b, th, s, c0, c1, m; vec3 off; }; // m: notch, twist, start, duration
 Petal getPetal(float id) {
   int r = int(id + .5);
   Petal p;
   p.a = texelFetch(tPetal, ivec2(0, r), 0); p.b = texelFetch(tPetal, ivec2(1, r), 0); p.th = texelFetch(tPetal, ivec2(2, r), 0);
   p.s = texelFetch(tPetal, ivec2(3, r), 0); p.c0 = texelFetch(tPetal, ivec2(4, r), 0); p.c1 = texelFetch(tPetal, ivec2(5, r), 0);
-  p.off = texelFetch(tPetal, ivec2(6, r), 0).xyz;
+  vec4 o = texelFetch(tPetal, ivec2(6, r), 0), z = texelFetch(tPetal, ivec2(7, r), 0);
+  p.off = o.xyz; p.m = vec4(o.w, z.xyz);
   return p;
 }
-// 0 = closed in the bud, 1 = open. Outer petals let go first.
+// 0 = closed in the bud, 1 = open. Each kind of flower has its own order and pace.
 float unfold(Plant q, Petal p) {
-  float start = q.b0 + ((1. - p.a.z) * .56 + p.a.w * .06) * q.bloom, dur = q.bloom * .4;
+  float start = q.b0 + p.m.z * q.bloom, dur = q.bloom * p.m.w;
   if (p.c1.w > 1.5) { start = q.t0 + q.knit * .7; dur = 2.6; }
   float x = clamp((uT - start) / dur, 0., 1.);
   float e = x*x*x*(x*(x*6. - 15.) + 10.);
@@ -55,6 +56,7 @@ vec3 petalLocal(Petal p, float open, float u, float v) {
   if (abs(k) < .02) k = .02;
   float size = mix(p.s.w, 1., clamp(open, 0., 1.)), len = p.b.x * size, a = th0 + k * v;
   float notch = p.s.y * .9 * (.5 + .5 * cos(u * 7. + p.a.w * 30.)) * u * u;
+  notch += p.m.x * (exp(-u*u*14.) + .45 * (.5 + .5 * sin(u*11. + p.a.w*50.)));
   float r = p.b.z + len / k * (cos(th0) - cos(a)), y = p.b.w + len / k * (sin(a) - sin(th0));
   float prof = pow(max(v, 0.), .62) * sqrt(max(0., 1. - pow(v, p.s.x))) + .1 * (1. - v);
   float x = u * p.b.y * size * prof * 1.12;
@@ -63,7 +65,7 @@ vec3 petalLocal(Petal p, float open, float u, float v) {
   float seed = p.a.w * 40., rim = v * v;
   lift += p.s.y * mix(.35, 1., open) * rim * (sin(u*4.2 + seed) * .55 + sin(u*9.5 + seed*1.7 + v*5.) * .5 * abs(u) + sin(v*9. + seed) * .25) ;
   r += -cos(a) * lift - sin(a) * notch * rim; y += sin(a) * lift - cos(a) * notch * rim;
-  float c = cos(p.a.y), s = sin(p.a.y);
+  float phi = p.a.y + p.m.y * (1. - open) * (.35 + v), c = cos(phi), s = sin(phi);
   return vec3(c * r - s * side, y, s * r + c * side) + p.off;
 }
 vec3 petalWorld(Plant q, Petal p, float open, float u, float v) { return q.p + q.m * (petalLocal(p, open, u, v) * q.scale); }
