@@ -101,7 +101,7 @@ function peony(f) {
     const row = i < 7 ? 1 : 0;
     petal(f, {
       phi: (i * 6.2832) / (row ? 7 : 6) + (row ? 0 : 0.45) + R(-0.12, 0.12), L: 0.86 + row * 0.14, len: (row ? 0.76 : 0.68) * R(0.94, 1.06), wid: (row ? 0.45 : 0.4) * R(0.92, 1.08),
-      r0: 0.07, thC: 49, kC: -98, thO: (row ? 90 : 80) + R(-6, 6), kO: -(row ? 62 : 68) + R(-9, 9), tip: R(5, 8), ruf: 0.05, notch: R(0.02, 0.07), cup: 0.62, min: 0.68,
+      r0: 0.07, thC: 49, kC: -98, thO: (row ? 90 : 80) + R(-6, 6), kO: -(row ? 62 : 68) + R(-9, 9), tip: hero ? R(3.2, 4.8) : R(5, 8), ruf: 0.05, notch: R(0.02, 0.07), cup: 0.62, min: 0.68,
       c0: c0(), c1: blend(C.blush, C.blushPale, R(0.3, 0.6)), fill, start: (row ? 0 : 0.1) + rnd() * 0.08, dur: 0.42,
     });
   }

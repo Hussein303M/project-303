@@ -1,48 +1,34 @@
 import * as THREE from 'three';
 import { BOTANY, LIGHT } from './glsl.js';
-import { WORDS } from './words.js';
 import { plants, petals, stems, florets, plantTex, petalTex, HERO, rnd } from './plants.js';
 
-const FACE = '500 {}px "EB Garamond", Georgia, serif';
-const font = (px) => FACE.replace('{}', px);
-
-function textTexture(canvas, aniso) {
-  const t = new THREE.CanvasTexture(canvas);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = aniso;
+// Seamless noise. Red: soft clouds. Green: fine dust. Petals condense through it.
+function dustTexture(aniso) {
+  const n = 256, data = new Uint8Array(n * n * 4), ease = (t) => t * t * (3 - 2 * t);
+  const octave = (cells) => {
+    const g = Float32Array.from({ length: cells * cells }, rnd);
+    return (x, y) => {
+      const u = (x / n) * cells, v = (y / n) * cells, i = Math.floor(u), j = Math.floor(v), a = ease(u - i), b = ease(v - j);
+      const at = (p, q) => g[(q % cells) * cells + (p % cells)];
+      return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
+    };
+  };
+  const [a, b, c] = [octave(8), octave(16), octave(32)];
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) data.set([255 * (a(x, y) * 0.5 + b(x, y) * 0.3 + c(x, y) * 0.2), 255 * rnd(), 0, 255], (y * n + x) * 4);
+  const t = new THREE.DataTexture(data, n, n);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true; t.anisotropy = aniso; t.needsUpdate = true;
   return t;
 }
-// Sixteen endless rows of words: the thread the petals are woven from.
-function threadTexture(aniso) {
-  const c = document.createElement('canvas'); c.width = 1024; c.height = 1024;
-  const g = c.getContext('2d');
-  g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.font = font(62);
-  for (let r = 0; r < 16; r++) {
-    let x = -rnd() * 200;
-    const first = x, run = [];
-    while (x < 1024 + first) { const w = WORDS[Math.floor(rnd() * WORDS.length)]; const l = g.measureText(w).width + 16; run.push([w, l]); x += l; }
-    const k = 1024 / run.reduce((a, b) => a + b[1], 0); // stretch the row so it tiles without a seam
-    g.save(); g.scale(k, 1);
-    for (const shift of [0, 1024 / k]) { let q = first + shift; for (const [w, l] of run) { g.fillText(w, q, r * 64 + 33); q += l; } }
-    g.restore();
-  }
-  return textTexture(c, aniso);
-}
-function atlasTexture(aniso) {
-  const n = WORDS.length, c = document.createElement('canvas'); c.width = 1024; c.height = 2048;
-  const g = c.getContext('2d'), h = 2048 / n, px = Math.floor(Math.min(h * 0.72, 100));
-  g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.font = font(px);
-  const wide = WORDS.map((w, i) => { const k = Math.min(1, 1000 / g.measureText(w).width); g.save(); g.translate(10, (i + 0.5) * h); g.scale(k, 1); g.fillText(w, 0, 0); g.restore(); return Math.min(1, (g.measureText(w).width * k + 20) / 1024); });
-  const t = textTexture(c, aniso); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
-  return { t, wide, ratio: 1024 / h };
-}
 
-export function createBouquet({ renderer, words: wordCount, light }) {
+const R = (a, b) => a + rnd() * (b - a);
+
+export function createBouquet({ renderer, motes: moteCount, light }) {
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const U = {
-    uT: { value: 0 }, uGather: { value: 0 }, uWind: { value: 1 }, tPlant: { value: plantTex }, tPetal: { value: petalTex }, tThread: { value: threadTexture(aniso) },
+    uT: { value: 0 }, uGather: { value: 0 }, uWind: { value: 1 }, tPlant: { value: plantTex }, tPetal: { value: petalTex }, tDust: { value: dustTexture(aniso) },
     tShadow: { value: null }, uShadow: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uMirror: { value: 0 }, uShade: { value: 1 },
-    uRight: { value: new THREE.Vector3(1, 0, 0) }, uUp: { value: new THREE.Vector3(0, 1, 0) },
+    uPx: { value: 1000 },
   };
   const group = new THREE.Group(), casters = [];
   const instanced = (base, n, attrs) => {
@@ -61,9 +47,10 @@ export function createBouquet({ renderer, words: wordCount, light }) {
   }
 
   // ---- petals and leaves: every one its own curved surface
-  // (hair-fine stamens get a much simpler mesh, and phones a slightly lighter one)
+  // (the first flower is seen close, so its mesh is finest; hair-fine stamens need very little; phones get slightly less)
   const fine = (p) => p.wid * p.len < 0.0075, ids = petals.map((_, i) => i);
-  for (const [across, along, set] of [[...(light ? [6, 10] : [8, 13]), ids.filter((i) => !fine(petals[i]))], [2, 5, ids.filter((i) => fine(petals[i]))]])
+  const close = (p) => p.f === HERO;
+  for (const [across, along, set] of [[...(light ? [12, 16] : [18, 22]), ids.filter((i) => close(petals[i]) && !fine(petals[i]))], [...(light ? [6, 10] : [8, 13]), ids.filter((i) => !close(petals[i]) && !fine(petals[i]))], [2, 5, ids.filter((i) => fine(petals[i]))]])
   add(instanced(new THREE.PlaneGeometry(2, 1, across, along).translate(0, 0.5, 0), set.length, { aId: [1, set] }), /* glsl */ `
     attribute float aId;
     varying vec3 vP, vN, vC0, vC1; varying vec2 vUv; varying vec4 vK; varying vec3 vT;
@@ -78,37 +65,37 @@ export function createBouquet({ renderer, words: wordCount, light }) {
       vN = normalize(cross(du, dv) + 1e-7);
       if (w <= 0. || (p.s.w < .01 && open <= .001)) P = q.p;
       vP = P; vUv = vec2(u, v); vC0 = p.c0.rgb; vC1 = p.c1.rgb;
-      float rows = max(4., floor(p.b.y * 2. / .027));
-      vT = vec3(v * p.b.x / .43 + p.a.w * 7., u * .5 * rows / 16. + floor(p.a.w * 16.) / 16., rows);
+      vT = vec3(u * p.b.y + p.a.w * 7., v * p.b.x + p.a.w * 13., p.a.w); // where this petal sits in the dust
       // folded-in petals sit in each other's shade
       float inner = p.c1.w > .5 ? 1. : mix(.5, 1., smoothstep(0., .5, p.a.z + open * .25));
       vK = vec4(w, p.c1.w, p.c0.w, inner);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.);
     }`, /* glsl */ `
-    uniform sampler2D tThread;
+    uniform sampler2D tDust;
     varying vec3 vP, vN, vC0, vC1, vT; varying vec2 vUv; varying vec4 vK;
-    float h2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     void main() {
       float leaf = step(.5, vK.y), au = abs(vUv.x);
-      float ink = texture2D(tThread, vT.xy).r;
-      // Threads arrive one by one, then the gaps between them close.
-      vec2 cell = vec2(floor(vT.x * 5.), floor(vT.y * 16.));
-      float come = vK.x * 1.45 - h2(cell + vT.z) * .8 - vUv.y * .25;
+      float cloud = texture2D(tDust, vT.xy * 1.6).r, dust = texture2D(tDust, vT.xy * 1.15).g;
+      // The petal condenses out of the glowing dust that settles on it, grain by grain.
+      float come = vK.x * 1.55 - .3 - (cloud * .62 + dust * .28) - vUv.y * .25;
       if (come < 0.) discard;
-      float close = smoothstep(.35, 1.1, vK.x) * vK.z;
       float rim = max(smoothstep(.8, 1., au), smoothstep(.86, 1., vUv.y));
-      if (ink + close * (1.05 - rim * .62) < .42) discard;
       vec3 base = mix(vC0, vC1, smoothstep(.05, .72, vUv.y));
       base = mix(base, vC0 * .8, leaf * smoothstep(.07, .0, au) * .5);
-      base = mix(base * (.40 + .52 * base), base * 1.12, smoothstep(.1, .75, ink));                                      // the words stand proud of the petal
+      float fibre = texture2D(tDust, vec2(vUv.x * .42 + vT.z, vUv.y * .05 + vT.z * 3.)).r; // silky grain, running root to tip
+      fibre = mix(fibre, texture2D(tDust, vec2(vUv.x * 2.3 + vT.z * 5., vUv.y * .16)).r, .5);
+      base = mix(base * (.40 + .52 * base), base * 1.12, clamp(.42 + (fibre - .5) * 2.4, 0., 1.));
       base = mix(base, min(vec3(1.), base * 1.25 + .06), rim * .5 * (1. - leaf)); // pale edges
       base *= 1. - .075 * (1. - leaf) * (.5 + .5 * sin(vUv.x * 34. + sin(vUv.y * 5.) * 1.5)) * (1. - rim); // fine veins
-      base = mix(vec3(.9), base, smoothstep(0., .22, come));        // white as it lands, then colour
       float ao = mix(.38, 1., smoothstep(0., .5, vUv.y)) * vK.w;
-      gl_FragColor = vec4(lit(vP, normalize(vN), base, ao, mix(.9, .45, leaf)), 1.);
+      vec3 c = lit(vP, normalize(vN), base, ao, mix(.9, .45, leaf));
+      // still alight where it is newest, cooling into a real petal
+      float ember = exp(-come * 7.) * (1. - smoothstep(1., 1.2, vK.x));
+      c += mix(vec3(1., .62, .30), vec3(1., .46, .52), cloud) * ember * (.2 + .8 * dust) * (uMirror > .5 ? .35 : .8);
+      gl_FragColor = vec4(c, 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }`, { uniforms: { tThread: U.tThread } });
+    }`);
 
   // ---- stems and twigs
   const tube = new THREE.CylinderGeometry(1, 1, 1, 7, 22, true); tube.translate(0, 0.5, 0);
@@ -138,16 +125,19 @@ export function createBouquet({ renderer, words: wordCount, light }) {
       vUv = vec2(atan(position.z, position.x) / 6.2832, t * (aS.y > .5 ? 3.4 : .8));
       gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.);
     }`, /* glsl */ `
-    uniform sampler2D tThread;
+    uniform sampler2D tDust;
     varying vec3 vP, vN, vC; varying vec2 vUv; varying float vW;
     void main() {
       if (vW <= 0.) discard;
-      float ink = texture2D(tThread, vec2(vUv.y / .43, vUv.x * .5 + .1)).r;
-      if (ink + smoothstep(.5, 1., vW) < .35) discard;
-      gl_FragColor = vec4(lit(vP, normalize(vN), vC * (.7 + ink * .6), .95, .1), 1.);
+      float grain = texture2D(tDust, vec2(vUv.x * 2., vUv.y * .9)).g, fibre = texture2D(tDust, vec2(vUv.x, vUv.y * .06)).r;
+      float come = vW * 1.3 - grain * .5;
+      if (come < 0.) discard;
+      vec3 c = lit(vP, normalize(vN), vC * (.62 + fibre * .55), .95, .1);
+      c += vec3(1., .66, .34) * exp(-come * 6.) * (1. - smoothstep(.8, 1., vW)) * (uMirror > .5 ? .2 : .5);
+      gl_FragColor = vec4(c, 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
-    }`, { uniforms: { tThread: U.tThread } });
+    }`);
 
   // ---- baby's breath: little double blossoms of folded petals
   const pos = [], tip = [];
@@ -179,57 +169,96 @@ export function createBouquet({ renderer, words: wordCount, light }) {
       #include <colorspace_fragment>
     }`);
 
-  // ---- the words themselves, flying in to become petals
-  const atlas = atlasTexture(aniso), W = { t: [], s: [], w: [] };
-  const own = plants.map(() => []);
+  // ---- glowing dust: it wakes in the dark, drifts, and settles into petals
+  const M = { to: [], from: [], look: [] }, own = plants.map(() => []);
   petals.forEach((p, i) => fine(p) || own[p.f].push(i));
-  const share = (p) => (p.id === HERO ? 0.3 : { peony: 1, ranunculus: 0.75, tulip: 0.7, lisianthus: 0.6, eucalyptus: 0.35, gyp: 0 }[p.kind]);
-  const total = plants.reduce((a, p) => a + (p.id === HERO ? 0 : share(p)), 0);
+  const share = (p) => (p.id === HERO ? 0 : { peony: 1, ranunculus: 0.75, tulip: 0.7, lisianthus: 0.6, eucalyptus: 0.35, gyp: 0 }[p.kind]);
+  const total = plants.reduce((a, p) => a + share(p), 0);
   for (const p of plants) {
-    const hero = p.id === HERO, n = Math.round(hero ? wordCount * 0.36 : (wordCount * 0.64 * share(p)) / total);
+    const hero = p.id === HERO, n = Math.round(hero ? moteCount * 0.5 : (moteCount * 0.5 * share(p)) / total), list = own[p.id], arms = hero ? 6 : 3;
     for (let i = 0; i < n; i++) {
-      const list = own[p.id], id = list[Math.floor((hero ? rnd() ** 0.8 : rnd() ** 0.6) * list.length)], k = Math.floor(rnd() * WORDS.length);
-      W.t.push(id, (rnd() * 2 - 1) * 0.94, 0.08 + 0.92 * rnd() ** 0.7, hero ? 0.031 : 0.027);
-      const a = rnd() * 6.2832, r = (hero ? 0.7 + 2.9 * rnd() ** 1.6 : 0.5 + 1.5 * rnd());
-      W.s.push(Math.cos(a) * r, (rnd() - 0.42) * r * 0.62, Math.sin(a) * r, rnd());
-      W.w.push(k, atlas.wide[k]);
+      // Most of it travels in long curling streams, near end first; the rest is loose air between them.
+      const along = rnd() ** 1.15, stream = rnd() < 0.7 ? Math.floor(rnd() * arms) : -1, g = () => (rnd() + rnd() + rnd() - 1.5) / 1.5;
+      M.to.push(list[Math.floor(rnd() ** (hero ? 0.8 : 0.6) * list.length)], (rnd() * 2 - 1) * 0.94, 0.06 + 0.94 * rnd() ** 0.7, Math.min(1, Math.max(0, along ** 0.55 * 0.94 + g() * 0.09)));
+      const reach = hero ? 3.7 : 1.8;
+      if (stream >= 0) {
+        const a = p.phase + (stream * 6.2832) / arms + along * 2.5, r = reach * (0.16 + 0.84 * along), wide = reach * (0.02 + 0.12 * along), lean = Math.sin(stream * 2.4 + p.phase);
+        M.from.push(Math.cos(a) * r + g() * wide, reach * (lean * 0.34 * along + 0.16 * Math.sin(along * 5 + stream * 1.7)) + g() * wide, Math.sin(a) * r + g() * wide);
+      } else {
+        const a = rnd() * 6.2832, y = rnd() * 2 - 1, r = reach * (0.2 + 0.9 * rnd() ** 0.8), flat = Math.sqrt(1 - y * y);
+        M.from.push(Math.cos(a) * flat * r, y * r * 0.7, Math.sin(a) * flat * r);
+      }
+      // mostly the finest specks, a few larger ones, and now and then a soft out-of-focus glow
+      const k = rnd(), size = k > 0.996 ? R(0.08, 0.15) : k > 0.94 ? R(0.02, 0.034) : R(0.006, 0.0155);
+      M.look.push(size * (hero ? 1 : 1.25), k > 0.996 ? 0.07 : 0.25 + 0.75 * rnd() ** 1.6, rnd(), rnd());
     }
   }
-  const quad = new THREE.PlaneGeometry(1, 1);
-  const wordsMesh = add(instanced(quad, W.t.length / 4, { aTo: [4, W.t], aFrom: [4, W.s], aWord: [2, W.w] }), /* glsl */ `
-    attribute vec4 aTo, aFrom; attribute vec2 aWord;
-    uniform vec3 uRight, uUp; uniform float uRatio;
-    varying vec2 vUv; varying vec4 vC; varying vec3 vP;
+  const dustGeo = new THREE.BufferGeometry();
+  for (const [k, d, size] of [['position', M.from, 3], ['aTo', M.to, 4], ['aLook', M.look, 4]]) dustGeo.setAttribute(k, new THREE.Float32BufferAttribute(d, size));
+  const motes = new THREE.Points(dustGeo, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor, vertexShader: BOTANY + /* glsl */ `
+    attribute vec4 aTo, aLook; // petal, across, along, when | size, brightness, hue, seed
+    uniform float uPx; varying vec4 vC; varying float vSoft;
     void main() {
       Petal p = getPetal(aTo.x); Plant q = getPlant(p.a.x);
-      float late = p.c1.w > .5 ? .4 : 0., fly = q.knit > 5. ? 2.3 : 1.6;
-      float land = q.t0 + q.knit * (late + aFrom.w * (1. - late) * .97), x = (uT - land + fly) / fly;
-      float near = clamp(x, 0., 1.), e = near * near * (3. - 2. * near) * .55 + .45 * (1. - pow(1. - near, 2.)), seat = smoothstep(.7, 1., near);
-      float open = unfold(q, p);
-      vec3 T = petalWorld(q, p, open, aTo.y, aTo.z);
-      vec3 dv = normalize(petalWorld(q, p, open, aTo.y, min(aTo.z + .03, 1.)) - petalWorld(q, p, open, aTo.y, aTo.z - .03) + 1e-6);
-      vec3 du = normalize(petalWorld(q, p, open, aTo.y + .03, min(aTo.z, .96)) - petalWorld(q, p, open, aTo.y - .03, min(aTo.z, .96)) + 1e-6);
-      vec3 P = T + aFrom.xyz * (1. - e) + vec3(0., sin(uT * 1.3 + aFrom.w * 30.) * .03 * (1. - e), 0.);
-      vec3 right = normalize(mix(uRight, dv * sign(dot(dv, uRight) + .3), seat) + 1e-5), up = normalize(mix(uUp, du * sign(dot(du, uUp) + .01), seat) + 1e-5);
-      float h = aTo.w * mix(1.75, 1., seat) * mix(1., q.scale, seat);
-      bool live = x > 0. && !(p.s.w < .01 && open < .02 && near >= 1.);
-      P += (right * position.x * h * uRatio * aWord.y + up * position.y * h) * (live ? 1. : 0.);
-      P += normalize(uEye0 - P) * .012 * seat;
-      vUv = vec2((position.x + .5) * aWord.y, 1. - (aWord.x + .5 - position.y * .98) / float(ROWS));
-      vec3 tinted = mix(p.c0.rgb, p.c1.rgb, aTo.z) * 1.25 + .05;
-      vC = vec4(mix(vec3(.95), tinted, smoothstep(.72, .93, e)), smoothstep(0., .12, x) * mix(1., mix(.45, 1., aFrom.w), step(.9, e) * (1. - seat)) * mix(.95, .55, smoothstep(q.t0 + q.knit, q.t0 + q.knit + 3., uT)));
-      vP = P;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.);
-    }`.replace('uniform vec3 uRight', 'uniform vec3 uEye0, uRight').replaceAll('ROWS', WORDS.length), /* glsl */ `
-    uniform sampler2D tAtlas; varying vec2 vUv; varying vec4 vC; varying vec3 vP;
+      bool hero = q.knit > 5.;
+      float late = p.c1.w > .5 ? .4 : 0., done = q.t0 + q.knit;
+      float land = q.t0 + q.knit * (late + aTo.w * (1. - late) * .94), born = max(.15 + aLook.w * 1.6, land - (hero ? 5.2 : 2.6) * (.75 + .5 * aLook.w));
+      float cool = smoothstep(done - .3, done + 2.4 + aLook.w * 1.2, uT); // once the flower is whole its dust goes out
+      gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 1.; vC = vec4(0.); vSoft = 0.;
+      if (uT < born || cool >= 1.) return;
+      float x = clamp((uT - born) / (land - born), 0., 1.);
+      float e = x*x*x*(4. - 3.*x), away = 1. - mix(x * .25, 1., e); // wanders first, then is drawn in
+      vec3 T = petalWorld(q, p, unfold(q, p), aTo.y, aTo.z);
+      // a slow turn round the stem that tightens as it closes in
+      float turn = away * (hero ? 2.1 : 1.3) + e * (1. - e) * 1.2, c = cos(turn), s = sin(turn);
+      vec3 d = position * away; d.xz = mat2(c, -s, s, c) * d.xz;
+      // and air currents, shared by neighbours so they move as veils rather than as noise
+      vec3 w = position * 1.3 + vec3(0., uT * .22, 0.);
+      d += (vec3(sin(w.y*1.9 + w.z + uT*.5), sin(w.z*1.6 + w.x*1.2 + uT*.41), sin(w.x*1.8 + w.y + uT*.46))
+          + .4 * vec3(sin(w.z*4.1 - uT*.7 + aLook.w*3.), sin(w.x*3.7 + uT*.8 + aLook.w*3.), sin(w.y*4.3 - uT*.6))) * .3 * smoothstep(0., .55, away);
+      vec3 P = T + d + (uEye1 - T) * .004 * e;
+      float twinkle = .72 + .28 * sin(uT * (1.6 + aLook.w * 2.6) + aLook.z * 40.);
+      float glow = aLook.y * twinkle * smoothstep(0., .22, x) * mix(.8, 1.15, e) * mix(1., .2, smoothstep(land - .25, land + .5, uT)) * (1. - cool) * (aLook.x > .06 ? 1. - e : 1.);
+      vec3 gold = mix(vec3(1., .47, .13), vec3(1., .66, .30), aLook.w), blush = mix(vec3(1., .27, .35), vec3(1., .50, .53), aLook.w);
+      vec3 hue = mix(gold, blush, smoothstep(.42, .62, aLook.z));
+      vC = vec4(mix(hue, p.c1.rgb, .3 * e), glow);
+      vSoft = step(.08, aLook.x);
+      vec4 m = modelViewMatrix * vec4(P, 1.);
+      gl_Position = projectionMatrix * m;
+      float px = aLook.x * 3.4 * mix(1., .62, e) * uPx * projectionMatrix[1][1] / max(.4, -m.z);
+      vC.a *= min(1., px * px / 9.); gl_PointSize = clamp(px, 3., 150.); // specks under three pixels dim instead of shimmering
+    }`.replace('uniform float uPx;', 'uniform float uPx; uniform vec3 uEye1;'), fragmentShader: /* glsl */ `
+    precision highp float;
+    uniform float uMirror; varying vec4 vC; varying float vSoft;
     void main() {
-      float a = texture2D(tAtlas, vUv).a * vC.a;
-      if (a < .03) discard;
-      gl_FragColor = vec4(vC.rgb * (uMirror > .5 ? .6 : 1.), a);
-      #include <tonemapping_fragment>
+      float d = length(gl_PointCoord - .5) * 2.;
+      if (d > 1. || vC.a < .004) discard;
+      float edge = (1. - d) * (1. - d), core = exp(-d * d * 26.);
+      float c = mix(core * 1.5 + exp(-d * 4.2) * .34 * edge, edge * edge, vSoft);
+      gl_FragColor = vec4(mix(vC.rgb, vec3(1., .93, .84), core * .3 * (1. - vSoft)) * c * vC.a * (uMirror > .5 ? .5 : 1.), 1.);
       #include <colorspace_fragment>
-    }`, { cast: false, uniforms: { tAtlas: { value: atlas.t }, uRatio: { value: atlas.ratio }, uEye0: U.uEye }, mat: { transparent: true, depthWrite: false } });
-  wordsMesh.renderOrder = 3;
+    }` }));
+  motes.material.uniforms = { ...U, uEye1: U.uEye };
+  motes.frustumCulled = false; motes.renderOrder = 3; group.add(motes);
+  // The light all that dust gives off together: a soft breath round the first flower while it forms.
+  const aura = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: BOTANY + /* glsl */ `
+    varying vec2 v; varying float vG;
+    void main() {
+      Plant q = getPlant(${HERO.toFixed(1)}); v = position.xy;
+      float done = q.t0 + q.knit;
+      vG = smoothstep(q.t0 - .6, q.t0 + q.knit * .7, uT) * (1. - smoothstep(done - .4, done + 3.4, uT)) * (.92 + .08 * sin(uT * 1.7));
+      vec4 m = modelViewMatrix * vec4(q.p + q.dir * .28, 1.); m.xy += position.xy * 1.75; m.z -= .5;
+      gl_Position = vG > 0. ? projectionMatrix * m : vec4(2., 2., 2., 1.);
+    }`, fragmentShader: /* glsl */ `
+    precision highp float;
+    uniform float uMirror; varying vec2 v; varying float vG;
+    void main() {
+      float d = length(v), f = max(0., 1. - d);
+      float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+      gl_FragColor = vec4(max(vec3(0.), (vec3(.045, .020, .014) * exp(-d * d * 9.) + vec3(.014, .0055, .0065) * f) * f * vG * (uMirror > .5 ? .5 : 1.) + (n - .5) / 220. * f), 1.);
+      #include <colorspace_fragment>
+    }` }));
+  aura.frustumCulled = false; aura.renderOrder = -1; group.add(aura);
 
   // ---- one soft shadow map, lit from the upper left
   const size = 1024, rt = new THREE.WebGLRenderTarget(size, size, { depthTexture: new THREE.DepthTexture(size, size, THREE.UnsignedIntType) });
@@ -241,11 +270,11 @@ export function createBouquet({ renderer, words: wordCount, light }) {
   function shadows() {
     const home = group.parent;
     for (const c of casters) c.mesh.material = c.depth;
-    wordsMesh.visible = false;
+    motes.visible = aura.visible = false;
     stage.add(group);
     renderer.setRenderTarget(rt); renderer.clear(); renderer.render(stage, sun); renderer.setRenderTarget(null);
     home.add(group);
-    wordsMesh.visible = true;
+    motes.visible = aura.visible = true;
     for (const c of casters) c.mesh.material = c.mat;
   }
   return { group, U, shadows };

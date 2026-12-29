@@ -55,11 +55,12 @@ vec3 petalLocal(Petal p, float open, float u, float v) {
   float th0 = mix(p.th.x, p.th.z, open), k = mix(p.th.y, p.th.w, open);
   if (abs(k) < .02) k = .02;
   float size = mix(p.s.w, 1., clamp(open, 0., 1.)), len = p.b.x * size, a = th0 + k * v;
+  float r = p.b.z + len / k * (cos(th0) - cos(a)), y = p.b.w + len / k * (sin(a) - sin(th0));
+  float taper = sqrt(max(0., 1. - pow(v, p.s.x))), prof = pow(max(v, 0.), .62) * taper + .1 * (1. - v);
+  float x = u * p.b.y * size * prof * 1.12;
+  u *= taper; // the rim's cuts and ruffles close up with it, so a tip never folds over itself
   float notch = p.s.y * .9 * (.5 + .5 * cos(u * 7. + p.a.w * 30.)) * u * u;
   notch += p.m.x * (exp(-u*u*14.) + .45 * (.5 + .5 * sin(u*11. + p.a.w*50.)));
-  float r = p.b.z + len / k * (cos(th0) - cos(a)), y = p.b.w + len / k * (sin(a) - sin(th0));
-  float prof = pow(max(v, 0.), .62) * sqrt(max(0., 1. - pow(v, p.s.x))) + .1 * (1. - v);
-  float x = u * p.b.y * size * prof * 1.12;
   float Rc = mix(max(r, .05) * 1.12, p.s.z, clamp(open, 0., 1.)), ang = clamp(x / Rc, -2.3, 2.3);
   float side = Rc * sin(ang), lift = Rc * (1. - cos(ang));
   float seed = p.a.w * 40., rim = v * v;

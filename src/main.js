@@ -1,5 +1,3 @@
-import '@fontsource/eb-garamond/latin-500.css';
-import '@fontsource/eb-garamond/latin-ext-500.css';
 import '@fontsource/la-belle-aurore/latin-400.css';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -15,7 +13,7 @@ const params = new URLSearchParams(location.search); // ?t=30 freezes a moment, 
 const phone = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
 
 async function start() {
-  await Promise.race([Promise.all([document.fonts.load('500 40px "EB Garamond"', 'aęşć’'), document.fonts.load('40px "La Belle Aurore"')]), new Promise((r) => setTimeout(r, 4000))]);
+  await Promise.race([document.fonts.load('40px "La Belle Aurore"'), new Promise((r) => setTimeout(r, 4000))]);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.autoClear = false;
@@ -27,7 +25,7 @@ async function start() {
   const key = new THREE.DirectionalLight('#ffeedd', 2.3); key.position.set(-4.4, 7, 5.5); const rim = new THREE.DirectionalLight('#f0b8b8', 1.1); rim.position.set(5, 3, -5);
   scene.add(key, rim);
 
-  const bouquet = createBouquet({ renderer, words: phone ? 9000 : 13000, light: phone });
+  const bouquet = createBouquet({ renderer, motes: phone ? 16000 : 26000, light: phone });
   const ribbon = createRibbon(), post = createLetter(), air = createAir(ratio, phone ? 110 : 170);
   root.add(bouquet.group, ribbon.group, post.root, air.group);
   const { U } = bouquet;
@@ -49,7 +47,7 @@ async function start() {
   const go = (at, dur, to, ease) => tl.to(cam, { duration: dur, ...to, ...(ease && { ease }) }, at);
   tl.to(S, { t: END, duration: END, ease: 'none' }, 0);
   tl.to(S, { glow: 0.6, duration: 9 }, 1);
-  // The hero, close, as in the reel: words, bud, then petals peeling open.
+  // The hero, close, as in the reel: glowing dust, bud, then petals peeling open.
   go(0, 9.6, { r: 3.6, w: 1.6, az: 6, el: 6, y: 3.62 });
   go(9.6, 5.4, { r: 3.8, w: 2.05, az: -16, el: 20, y: 3.62 });
   // Everything else answers.
@@ -89,7 +87,7 @@ async function start() {
   function size() {
     aspect = innerWidth / innerHeight; wide = aspect > 1;
     renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false);
-    camera.aspect = aspect; camera.updateProjectionMatrix(); lampU.uAsp.value = aspect;
+    U.uPx.value = (innerHeight * ratio) / 2; camera.aspect = aspect; camera.updateProjectionMatrix(); lampU.uAsp.value = aspect;
   }
   addEventListener('resize', size); size();
 
@@ -130,7 +128,6 @@ async function start() {
     eye.set(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)).multiplyScalar(r).add(aim);
     eye.y = Math.max(0.15, eye.y);
     camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
-    U.uRight.value.setFromMatrixColumn(camera.matrixWorld, 0); U.uUp.value.setFromMatrixColumn(camera.matrixWorld, 1);
   }
 
   let frames = 0;
