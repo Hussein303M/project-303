@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview --host",
     "placeholders": "node tests/placeholders.mjs",
+    "deploy": "node scripts/deploy.mjs",
     "test": "node tests/journey.mjs",
     "test:music": "node tests/music.mjs"
   },
