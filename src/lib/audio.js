@@ -142,9 +142,11 @@ export function createAudio() {
       for (const g of [old.out.dry.gain, old.out.wet.gain]) { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0, t + fade); }
       setTimeout(() => { old.file?.pause(); live.delete(old); old.out.dry.disconnect(); old.out.wet.disconnect(); }, fade * 1000 + 300);
     }
+    // Evens out the sections; a real song file is left at its own level.
+    const loud = cfg.tracks?.[name] ? 1 : { sneaky: 1.2, wedding: 1.4 }[name] ?? 2.3;
     const out = { dry: ac.createGain(), wet: ac.createGain() };
     out.dry.connect(master); out.wet.connect(wet);
-    for (const g of [out.dry.gain, out.wet.gain]) { g.setValueAtTime(0, t); g.linearRampToValueAtTime(1, t + fade); }
+    for (const g of [out.dry.gain, out.wet.gain]) { g.setValueAtTime(0, t); g.linearRampToValueAtTime(loud, t + fade); }
     mood = { name, out, score: scores[name], n: 0, next: t + 0.1 };
     live.add(mood);
     const src = cfg.tracks?.[name];

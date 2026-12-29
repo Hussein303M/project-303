@@ -47,6 +47,7 @@ export function h(tag, props = {}, ...kids) {
     else if (v === true) el.setAttribute(k, '');
     else if (v !== false && v != null) el.setAttribute(k, v);
   }
+  if (tag === 'button') el.addEventListener('click', () => (el.waiting ? el.waiting() : (el.early = true)));
   el.append(...kids.flat().filter((k) => k != null));
   return el;
 }
@@ -56,7 +57,11 @@ export function art(markup) {
   return t.content.firstElementChild;
 }
 export const button = (label, cls = 'btn') => h('button', { type: 'button', class: cls }, ...rich(label));
-export const tapped = (el) => new Promise((r) => el.addEventListener('click', r, { once: true }));
+// Resolves on the next tap. A tap made a moment too early still counts.
+export const tapped = (el) => new Promise((r) => {
+  if (el.early) { el.early = false; return r(); }
+  el.waiting = () => { el.waiting = null; r(); };
+});
 export async function show(parent, el, cls = 'in') {
   parent.append(el);
   void el.offsetWidth;
