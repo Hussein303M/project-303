@@ -30,7 +30,7 @@ async function start() {
 
   const bouquet = createBouquet({ renderer, motes: phone ? 16000 : 26000, light: phone });
   const ribbon = createRibbon(), post = createLetter(), air = createAir(ratio, phone ? 110 : 170);
-  const name = createName(NAME, [0.95, 0.1, 0.09]), eyes = createName(EYES, [0.09, 0.27, 1], 1.1), vision = createEye({ light: phone, px: 1000 });
+  const name = createName(NAME, [0.95, 0.1, 0.09]), eyes = createName(EYES, [1, 0.42, 0.08], 1.1), vision = createEye({ light: phone, px: 1000 });
   const FAR = 90; vision.root.position.set(HC[0], HC[1], HC[2] - FAR); scene.add(vision.root, eyes.mesh); // the eye waits far behind the heart
   root.add(name.mesh, bouquet.group, ribbon.group, post.root, air.group);
   const { U } = bouquet;
@@ -208,11 +208,11 @@ async function start() {
   const span = (w, h) => Math.max(w / (2 * tan * aspect), h / (2 * tan)); // the distance at which that much is in view
   function fly(live, from) {
     const x = Math.min(1, (live - BEATS.dive) / 9.6), gone = 1 - (1 - x ** 3) ** 2.2; // slow through the petals, fast through the dark, gentle on arrival
-    const low = span(3.4, 3.1), front = span(wide ? 7.8 : 6.1, wide ? 5.9 : 6), to = mix(low, front, S.near), dist = mix(FAR + from, to, gone);
+    const low = span(3.4, 3.1), front = span(wide ? 7.8 : 6.1, wide ? 6.6 : 6), to = mix(low, front, S.near), dist = mix(FAR + from, to, gone);
     const idle = Math.max(0, live - END + 4), sway = Math.sin(idle * 0.21) * 3 * Math.min(1, idle / 6);
     turn.set(rad(90 - S.el) + rad(hand.el * 0.35) * S.face, rad(hand.az * 0.35 + sway) * S.face, rad((1 - Math.abs(S.el - 13) / 77) * -7));
     camera.quaternion.setFromEuler(turn);
-    aim.set(0, S.near * (wide ? -0.36 : -0.55), 0.35 * (1 - S.el / 90)).add(vision.root.position);
+    aim.set(0, S.near * (wide ? -0.02 : -0.55), 0.35 * (1 - S.el / 90)).add(vision.root.position);
     eye.set(0, 0, dist).applyQuaternion(camera.quaternion).add(aim);
     camera.position.copy(eye); camera.updateMatrixWorld();
     vision.U.uFog.value = mix(9, front + 3, S.near) + low * 0.55 * (1 - S.near);
@@ -232,7 +232,7 @@ async function start() {
       for (const [every, first] of [[5.4, 4.1], [16.2, 4.52]]) { const p = (t - first) % every; if (t > first && p < 0.42) shut = Math.max(shut, p < 0.13 ? ease(p / 0.13) : 1 - ease((p - 0.17) / 0.25)); } // now and then, twice
     }
     V.uGaze.value.set(gx - Math.max(-0.4, Math.min(0.4, hand.az * 0.012)), gy + Math.max(-0.2, Math.min(0.2, hand.el * 0.008)));
-    V.uOpen.value = 1 - shut; V.uPupil.value = 0.035 * Math.sin(live * 0.7) + 0.03 * U.uPulse.value.z * S.face + 0.05 * (1 - S.face);
+    V.uOpen.value = 1 - shut; V.uPupil.value = 0.035 * Math.sin(live * 0.7) + 0.03 * U.uPulse.value.z * S.face + 0.05 * (1 - S.face) + 0.06 * S.face;
     eyes.mesh.visible = S.eyes > 0; eyes.U.uPen.value = S.eyes; eyes.U.uPulse.value = U.uPulse.value.z;
     A.setFromMatrixColumn(camera.matrixWorld, 1); B.setFromMatrixColumn(camera.matrixWorld, 2);
     eyes.mesh.position.copy(vision.root.position).addScaledVector(A, wide ? -2.0 : -2.5).addScaledVector(B, 1.4); eyes.mesh.quaternion.copy(camera.quaternion); eyes.mesh.scale.setScalar(wide ? 0.8 : 1.3);

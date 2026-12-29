@@ -55,7 +55,7 @@ export function createEye({ light, px }) {
   // ---- the ground: dark earth, gently risen round the eye
   mesh(new THREE.PlaneGeometry(60, 60, 1, 1), 'varying vec3 vP; void main(){ vP=position-vec3(0.,0.,.03); gl_Position=projectionMatrix*modelViewMatrix*vec4(vP,1.); }', `varying vec3 vP;
     void main(){ float r=length(vP.xy); float in_=step(lowerY(vP.x),vP.y)*step(vP.y,upperY(vP.x))*step(abs(vP.x),${W.toFixed(2)})*grown(r);
-      vec3 c=mix(mix(vec3(.006,.002,.008),vec3(.020,.0015,.003),smoothstep(0.,2.,uDawn-r)),vec3(.006,.008,.022),in_)+vec3(.003,.008,.045)*exp(-r*1.3)*uGlow*(1.-uDim*.7);
+      vec3 c=mix(mix(vec3(.006,.002,.008),vec3(.020,.0015,.003),smoothstep(0.,2.,uDawn-r)),vec3(.006,.008,.022),in_)+vec3(.026,.010,.002)*exp(-r*1.3)*uGlow*(1.-uDim*.7);
       gl_FragColor=vec4(c*veil(vP),smoothstep(28.,16.,r)*min(1.,veil(vP)*1.5)); ${END} }`, { transparent: true, depthWrite: false }).renderOrder = -2;
 
   // ---- thousands of small feathery flowers: the skin, the lids, the white of the eye
@@ -106,7 +106,7 @@ export function createEye({ light, px }) {
       // violet dusk before the light comes, a brighter edge as it passes, then full colour
       float glint = exp(-abs(uDawn - r - .5) * 1.3) * step(.01, uDawn);
       vec3 night = vec3(.055, .012, .060) * (.5 + aLook.r * 1.2);
-      vC = mix(night, aLook.rgb, lit) + vec3(.20, .05, .34) * glint * .55 + vec3(.012, .045, .26) * exp(-r * .95) * uGlow * (vIn > .5 ? .5 : 1. - lit * .75);
+      vC = mix(night, aLook.rgb, lit) + vec3(.20, .05, .34) * glint * .55 + vec3(.17, .062, .012) * exp(-r * .95) * uGlow * (vIn > .5 ? .5 : 1. - lit * .75);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.);
     }`, /* glsl */ `
     varying vec3 vP, vC; varying float vTip, vIn;
@@ -135,8 +135,8 @@ export function createEye({ light, px }) {
       float rag = .90 + .055 * sin(vUv.x * 7. + vL.y * 30.) + .045 * sin(vUv.x * 17. + vL.y * 70.); // torn, uneven tips
       if (vUv.y > rag) discard;
       float edge = max(smoothstep(.76, .98, abs(vUv.x)), smoothstep(rag - .075, rag - .01, vUv.y)), rib = exp(-vUv.x * vUv.x * 90.) * .35 + .10 * pow(.5 + .5 * sin(vUv.x * 21. + vL.y * 9.), 3.);
-      vec3 body = mix(mix(vec3(.002, .008, .13), vec3(.007, .024, .50), vUv.y), mix(vec3(.006, .07, .42), vec3(.02, .26, .95), vUv.y), smoothstep(.2, 1., vL.x));
-      vec3 c = body * (.7 + .3 * uPulse) + mix(vec3(.04, .17, 1.), vec3(.18, .78, 1.), clamp(vL.x + .2, 0., 1.)) * (edge * .8 + rib) * mix(.42, 1., vL.x);
+      vec3 body = mix(mix(vec3(.007, .002, .0015), vec3(.034, .0085, .004), vUv.y), mix(vec3(.045, .011, .004), vec3(.21, .055, .012), vUv.y), smoothstep(.2, 1., vL.x));
+      vec3 c = body * (.7 + .3 * uPulse) * mix(1., .5, uDim) + mix(vec3(.50, .13, .028), vec3(1., .42, .10), clamp(vL.x + .2, 0., 1.)) * mix(vec3(1.15, 1.05, 1.), vec3(.17, .115, .10), uDim) * (edge * .8 + rib) * mix(.42, 1., vL.x);
       float shade = smoothstep(-.02, .4, upperY(vP.x) - vP.y) * .5 + .5;
       gl_FragColor = vec4(c * uGlow * shade * mix(.35, 1., smoothstep(.0, .2, vUv.y)), 1.); ${END}
     }`);
@@ -146,12 +146,12 @@ export function createEye({ light, px }) {
   // ---- threads
   const root4 = [], go = [], bend = [];
   const thread = (x, y, kind, dir, len, b, bright) => { root4.push([x, y, kind, rnd()]); go.push([...dir, len]); bend.push([...b, bright]); };
-  const lashes = light ? 105 : 150;
-  for (let i = 0; i < lashes; i++) { const k = -0.985 + (1.97 * (i + rnd() * 0.9)) / lashes, j = R(-0.08, 0.08); thread(k * W, 0, 0, [k * 0.3 + j, 0.6 + R(-0.05, 0.08), 0.6], R(0.72, 1.3) * (0.78 + 0.22 * (1 - k * k)), [k * 0.6 - j * 1.4, 0.42 - 0.12 * k * k, -0.32], R(0.55, 1.1)); }
-  for (let i = 0; i < lashes * 0.7; i++) { const k = -0.96 + (1.92 * (i + rnd())) / (lashes * 0.7); thread(k * W, 0, 1, [k * 0.2 + R(-0.06, 0.06), -0.5, 0.5], R(0.38, 0.62), [k * 0.5 + R(-0.12, 0.12), -0.36, -0.22], R(0.4, 0.85)); }
+  const lashes = light ? 150 : 220;
+  for (let i = 0; i < lashes; i++) { const k = -0.985 + (1.97 * (i + rnd() * 0.9)) / lashes, j = R(-0.08, 0.08); thread(k * W, 0, 0, [k * 0.3 + j + 0.22 * Math.max(0, k), 0.5 + R(-0.05, 0.08), 0.7], R(0.8, 1.25) * (0.82 + 0.18 * (1 - k * k) + 0.42 * Math.max(0, k) ** 1.5), [k * 0.6 - j * 1.4 + 0.2 * Math.max(0, k), 0.55 - 0.1 * k * k, -0.42], R(0.55, 1.1)); }
+  for (let i = 0; i < lashes * 0.45; i++) { const k = -0.96 + (1.92 * (i + rnd())) / (lashes * 0.45); thread(k * W, 0, 1, [k * 0.2 + R(-0.06, 0.06), -0.5, 0.5], R(0.38, 0.62), [k * 0.5 + R(-0.12, 0.12), -0.36, -0.22], R(0.4, 0.85)); }
   for (let i = 0; i < 96; i++) { const outer = i % 5 < 3 ? 1 : 0; thread((i / 96) * 6.2832 + R(-0.03, 0.03), outer ? R(0.62, 0.78) : R(0.46, 0.52), 2, [outer ? 0.30 : 0.18, 0, 0.92], outer ? R(0.5, 0.78) : R(0.42, 0.6), [outer ? 0.34 : 0.20, 0, -0.18], outer ? 0.3 : 0.9); }
-  for (let i = 0; i < (light ? 150 : 260); i++) { const k = rnd(), x = -2.9 + 6.1 * k, y = 2.42 + 0.62 * Math.sin(k * 2.7) + R(-0.2, 0.2) * (1.1 - k); thread(x, y, 3, [0.62, 0.30 - 0.75 * k, 0.32], R(0.55, 0.95), [0.2, -0.05, -0.25], R(0.2, 0.55)); }
-  const V = { aRoot: root4, aGo: go, aLook: bend }, hue = `vec3 threadHue(float k, float b, float t) { return k > 1.5 && k < 2.5 ? mix(vec3(.03,.13,1.), vec3(.24,.86,1.), b) * uGlow : mix(vec3(.30,.006,.010), vec3(.95,.045,.040), t) * b; }`;
+  for (let i = 0; i < (light ? 420 : 700); i++) { const k = rnd() ** 1.15, x = -2.75 + 5.9 * k, v = R(-1, 1), y = 2.38 + 0.8 * Math.sin(k * 2.75) ** 1.1 + 0.27 * v * (1.08 - k ** 2) * Math.min(1, 0.55 + k * 3); thread(x, y, 3, [0.62, 0.62 - 1.15 * k - 0.22 * v, 0.3], R(0.34, 0.6), [0.2, -0.12, -0.22], R(0.3, 0.8)); }
+  const V = { aRoot: root4, aGo: go, aLook: bend }, hue = `vec3 threadHue(float k, float b, float t) { return k > 1.5 && k < 2.5 ? mix(vec3(.26,.07,.016), vec3(1.,.44,.12), b) * mix(vec3(1.1, 1., 1.), vec3(.24, .17, .15), uDim) * uGlow : mix(vec3(.30,.006,.010), vec3(.95,.045,.040), t) * b; }`;
   mesh(many(new THREE.PlaneGeometry(2, 1, 1, light ? 7 : 10).translate(0, 0.5, 0), V), THREAD + hue + /* glsl */ `
     void main() {
       float t = position.y; vec3 p = thread(t), d = normalize(thread(t + .03) - thread(t - .03) + 1e-6), side = normalize(cross(d, uCam - p) + 1e-6);
@@ -187,8 +187,8 @@ export function createEye({ light, px }) {
   // ---- light: the blue breath round the iris, the glint, and sparks in the dark all along the way in
   const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
   mesh(new THREE.PlaneGeometry(2, 2), /* glsl */ `
-    varying vec2 v; varying float vNear; void main() { v = position.xy; vec4 m = modelViewMatrix * vec4(uGaze, .3, 1.); float k = max(2.7, -m.z * .03); m.xy += v * k; vNear = smoothstep(30., 12., -m.z); gl_Position = projectionMatrix * m; }`,
-    `varying vec2 v; varying float vNear; void main() { float d = length(v), f = max(0., 1. - d); float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); gl_FragColor = vec4(max(vec3(0.), vec3(.010, .045, .26) * exp(-d * d * 6.) * f * uGlow * (.8 + .5 * uPulse) * mix(.35, 1., uOpen) * mix(1., .28, uDim) * mix(1., smoothstep(.12, .34, d), vNear) + (n - .5) / 255. * f), 1.); ${END} }`, additive).renderOrder = 5;
+    varying vec2 v; varying float vNear; void main() { v = position.xy; vec4 m = modelViewMatrix * vec4(uGaze, .3, 1.); float k = max(2.7, -m.z * .03); m.xy += v * k; vNear = max(uDim, smoothstep(30., 12., -m.z)); gl_Position = projectionMatrix * m; }`,
+    `varying vec2 v; varying float vNear; void main() { float d = length(v), f = max(0., 1. - d); float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453); gl_FragColor = vec4(max(vec3(0.), vec3(.30, .10, .016) * exp(-d * d * 6.) * f * uGlow * (.8 + .5 * uPulse) * mix(.35, 1., uOpen) * mix(1., .12, uDim) * mix(1., smoothstep(.12, .34, d), vNear) + (n - .5) / 255. * f), 1.); ${END} }`, additive).renderOrder = 5;
   mesh(new THREE.PlaneGeometry(2, 2), /* glsl */ `
     varying vec2 v; void main() { v = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(vec3(-.36, .42, .75) + vec3(uGaze * .5, 0.) + position * .30, 1.); }`,
     `varying vec2 v; void main() { vec2 a = v * vec2(1., 1.) + vec2(.12, -.16), b = v + vec2(-.32, .42); float g = exp(-dot(a, a) * 16.) * 1.5 + exp(-dot(b, b) * 60.) * 1.1 + exp(-dot(v, v) * 5.) * .16 * max(0., 1. - dot(v, v)); gl_FragColor = vec4(vec3(.82, .93, 1.) * g * uDim * smoothstep(.55, 1., uOpen), 1.); ${END} }`, { ...additive, depthTest: false }).renderOrder = 6;
