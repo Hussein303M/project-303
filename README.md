@@ -1,25 +1,20 @@
 # project-303
 
-A five-minute interactive experience. Built with Vite and plain JavaScript; the
-artwork, sky and soundtrack are all generated in code.
+A 3D bouquet woven out of words. Tiny "I love you"s fly in, become petals, and
+bloom one flower at a time into a hand-tied bouquet. Then a letter arrives.
 
 ```
 npm install
-npm run dev            # open it locally (and on a phone on the same Wi-Fi)
-npm run placeholders   # what is still waiting for your words
-npm run build          # makes the finished site in dist/
-npm test               # plays through every scene in Safari's engine and Chrome
+npm run dev       # open it here, or on a phone on the same Wi-Fi
+npm run build     # finished site in dist/
+npm run deploy    # publish to GitHub Pages
+npm test          # photograph the film on iPhone (Safari engine) and desktop
 ```
 
-**All the words live in [src/content.js](src/content.js).** Anything in
-`[square brackets]` is a placeholder. To jump to a scene while editing, add
-`?scene=lucia` (or `beginning`, `wedding`, `garden`, `lanterns`, `finale`) to the address.
+- **Words** in the petals, and the message in the letter: `src/words.js`
+- **Which flowers, where, and what colours:** `src/plants.js` (also `BEATS`, the timing)
+- **Camera and sequence:** the timeline in `src/main.js`
+- Petal shapes and light: `src/glsl.js`. Ribbon, letter, petals in the air: their own files.
 
-To use your own songs, put them in `public/music` and set the paths under
-`music.tracks` in the same file.
-
-| Folder | What is in it |
-| --- | --- |
-| `src/scenes` | one file per scene |
-| `src/lib` | sky, particles, soundtrack, artwork, helpers |
-| `src/styles` | shared styles and one block per scene |
+Add `?t=30` to the address to freeze second 30, or `?speed=2` to play faster.
+Drag to look around the bouquet at any time.

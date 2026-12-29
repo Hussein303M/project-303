@@ -1,97 +1,168 @@
-import '@fontsource/im-fell-double-pica/latin-400.css';
-import '@fontsource/im-fell-double-pica/latin-400-italic.css';
-import '@fontsource/courier-prime/latin-400.css';
-import '@fontsource/courier-prime/latin-700.css';
-import '@fontsource/pinyon-script/latin-400.css';
-import './styles/base.css';
-import './styles/scenes.css';
-import content from './content.js';
-import { h, wait, tick, lerp, reduced, fill } from './lib/kit.js';
-import { createSky } from './lib/sky.js';
-import { createMotes } from './lib/motes.js';
-import { createAudio } from './lib/audio.js';
-import opening from './scenes/opening.js';
-import beginning from './scenes/beginning.js';
-import lucia from './scenes/lucia.js';
-import wedding from './scenes/wedding.js';
-import garden from './scenes/garden.js';
-import lanterns from './scenes/lanterns.js';
-import finale from './scenes/finale.js';
+import '@fontsource/eb-garamond/latin-500.css';
+import '@fontsource/eb-garamond/latin-ext-500.css';
+import '@fontsource/la-belle-aurore/latin-400.css';
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import gsap from 'gsap';
+import { createBouquet } from './bouquet.js';
+import { createRibbon } from './ribbon.js';
+import { createLetter } from './letter.js';
+import { createAir } from './air.js';
+import { BEATS } from './plants.js';
+import { MESSAGE } from './words.js';
 
-// The order of the journey. `cut` means the previous world vanishes instantly.
-const journey = [
-  { id: 'opening', run: opening },
-  { id: 'beginning', run: beginning },
-  { id: 'lucia', run: lucia, cut: true },
-  { id: 'wedding', run: wedding },
-  { id: 'garden', run: garden },
-  { id: 'lanterns', run: lanterns },
-  { id: 'finale', run: finale },
-];
+const params = new URLSearchParams(location.search); // ?t=30 freezes a moment, ?speed=4 hurries (both for testing)
+const phone = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
 
-const $ = (s) => document.querySelector(s);
-const world = $('#world'), veilEl = $('#veil'), music = $('#music');
-const sky = createSky($('#sky'));
-const motes = createMotes($('#stars'), $('#motes'));
-const audio = createAudio();
-document.title = fill('For {name}');
+async function start() {
+  await Promise.race([Promise.all([document.fonts.load('500 40px "EB Garamond"', 'aęşć’'), document.fonts.load('40px "La Belle Aurore"')]), new Promise((r) => setTimeout(r, 4000))]);
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
+  renderer.autoClear = false;
+  document.body.prepend(renderer.domElement);
+  let ratio = Math.min(devicePixelRatio || 1, 2);
+  const scene = new THREE.Scene(), root = new THREE.Group(), camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+  scene.add(root);
+  const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose(); scene.environmentIntensity = 0.42;
+  const key = new THREE.DirectionalLight('#ffeedd', 2.3); key.position.set(-4.4, 7, 5.5); const rim = new THREE.DirectionalLight('#f0b8b8', 1.1); rim.position.set(5, 3, -5);
+  scene.add(key, rim);
 
-// The world leans gently toward the pointer; on a phone it drifts by itself.
-const look = { x: 0, y: 0, tx: 0, ty: 0, touch: matchMedia('(pointer: coarse)').matches };
-addEventListener('pointermove', (e) => { look.tx = (e.clientX / innerWidth) * 2 - 1; look.ty = (e.clientY / innerHeight) * 2 - 1; });
-if (!reduced) tick((dt, t) => {
-  const tx = look.touch ? Math.sin(t * 0.23) * 0.7 : look.tx, ty = look.touch ? Math.sin(t * 0.31) * 0.5 : look.ty;
-  look.x = lerp(look.x, tx, 1 - Math.exp(-dt * 2.2)); look.y = lerp(look.y, ty, 1 - Math.exp(-dt * 2.2));
-  world.style.setProperty('--px', look.x.toFixed(3)); world.style.setProperty('--py', look.y.toFixed(3));
-});
+  const bouquet = createBouquet({ renderer, words: phone ? 9000 : 13000 });
+  const ribbon = createRibbon(), post = createLetter(), air = createAir(ratio, phone ? 110 : 170);
+  root.add(bouquet.group, ribbon.group, post.root, air.group);
+  const { U } = bouquet;
 
-function label() {
-  const { on } = audio.state;
-  music.classList.toggle('off', !on);
-  music.setAttribute('aria-label', on ? content.ui.musicOn : content.ui.musicOff);
-}
-music.addEventListener('click', () => { audio.start(); audio.toggle(); label(); });
-label();
+  // A near-black room with a breath of rose light, and a floor polished like a mirror.
+  const full = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), roomScene = new THREE.Scene(), lampU = { uAsp: { value: 1 }, uGlow: { value: 0 } };
+  roomScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: lampU, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=vec4(position.xy,0.,1.); }',
+    fragmentShader: 'varying vec2 v; uniform float uAsp,uGlow; void main(){ vec2 p=(v-vec2(0.,.12))*vec2(min(uAsp,1.4),1.); float d=exp(-dot(p,p)*1.7); float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); gl_FragColor=vec4(mix(vec3(.016,.012,.018),vec3(.105,.062,.076),d*uGlow)+(n-.5)/200.,1.); }' })));
+  const floorScene = new THREE.Scene(), floor = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false,
+    vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: 'varying vec3 p; void main(){ float d=length(p.xy); gl_FragColor=vec4(vec3(.018,.012,.016)+vec3(.05,.03,.034)*exp(-d*d*.16), mix(.6,.0,smoothstep(7.,24.,d))); }' }));
+  floor.rotation.x = -Math.PI / 2; floorScene.add(floor);
 
-async function veil(color, ms = 900) {
-  veilEl.style.cssText = `background:${color};transition-duration:${ms}ms`;
-  void veilEl.offsetWidth;
-  veilEl.style.opacity = 1;
-  await wait(ms);
-}
-function unveil(ms = 1400) { veilEl.style.transitionDuration = `${ms}ms`; veilEl.style.opacity = 0; }
+  // ---------------------------------------------------------------- the film
+  const S = { t: 0, gather: 0, wrap: 0, tail: 0, bow: 0, gold: 0, petals: 0, glow: 0.25, arrive: 0, flap: 0, slide: 0, lift: 0, unfold: 0, pen: 0, touch: 0 };
+  // r: distance, w: width that must fit on screen, el/az: angles in degrees, x/y/z: what we look at
+  const cam = { r: 6.4, w: 2.9, az: -8, el: 3, x: 0, y: 3.55, z: 0.1, aside: 0 };
+  const END = 54, tl = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
+  const go = (at, dur, to, ease) => tl.to(cam, { duration: dur, ...to, ...(ease && { ease }) }, at);
+  tl.to(S, { t: END, duration: END, ease: 'none' }, 0);
+  tl.to(S, { glow: 0.6, duration: 9 }, 1);
+  // The hero, close, as in the reel: words, bud, then petals peeling open.
+  go(0, 9.6, { r: 3.6, w: 1.6, az: 6, el: 6, y: 3.62 });
+  go(9.6, 5.4, { r: 3.8, w: 2.05, az: -16, el: 20, y: 3.62 });
+  // Everything else answers.
+  go(15, 8, { r: 10.2, w: 5, az: 22, el: 13, y: 2.8, z: 0 });
+  tl.to(S, { glow: 1, duration: 8 }, 15);
+  go(23, 4, { az: 34, r: 9.6, w: 4.7 }, 'sine.inOut');
+  tl.to(S, { gather: 1, duration: 4.4, ease: 'power1.inOut' }, BEATS.gather);
+  go(27, 3.2, { r: 5.6, w: 2.5, az: 8, el: 7, y: 1.75, z: 0.1 });
+  tl.to(S, { wrap: 1, duration: 1.9, ease: 'power1.inOut' }, BEATS.ribbon + 0.3);
+  tl.to(S, { tail: 1, duration: 1.3, ease: 'power2.out' }, BEATS.ribbon + 1.9);
+  tl.to(S, { bow: 1, duration: 1.7, ease: 'back.out(1.3)' }, BEATS.ribbon + 2.3);
+  // The finished bouquet: around it, and over the top.
+  go(33.2, 2.6, { r: 7.6, w: 4.5, az: -20, el: 46, y: 2.9, z: 0 });
+  go(35.8, 3.6, { r: 9.8, w: 4.1, az: 0, el: 8, y: 2.2 });
+  tl.to(S, { petals: END, duration: END, ease: 'none' }, BEATS.beauty);
+  tl.to(S, { gold: 1, duration: 4 }, BEATS.beauty);
+  // The letter.
+  const L = BEATS.letter;
+  tl.to(cam, { aside: 1, el: 7.5, r: 10.8, duration: 3.2 }, L - 0.8);
+  tl.to(S, { arrive: 1, duration: 2.4, ease: 'power2.out' }, L);
+  tl.to(S, { flap: 1, duration: 1.9 }, L + 2.5);
+  tl.to(S, { slide: 1, duration: 1.8, ease: 'power2.inOut' }, L + 4.1);
+  tl.to(S, { lift: 1, duration: 1.8, ease: 'power2.inOut' }, L + 5.7);
+  tl.to(S, { unfold: 1, duration: 2.1, ease: 'power1.inOut' }, L + 6.8);
+  tl.to(S, { pen: 1, duration: 5.2, ease: 'none' }, L + 9.1);
+  tl.call(() => { document.getElementById('said').textContent = MESSAGE.join(' '); }, null, L + 14.4);
+  tl.timeScale(Number(params.get('speed')) || 1);
 
-async function begin() {
-  // Fonts first, so the very first sentence is never seen in the wrong face.
-  await Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 2500))]);
-  const want = new URLSearchParams(location.search).get('scene');
-  const from = Math.max(0, journey.findIndex((s) => s.id === want));
-  if (from > 0) {
-    // Jumping straight in still needs one tap before browsers allow sound.
-    addEventListener('pointerup', () => { audio.start(); audio.play(audio.wanted ?? 'wonder'); }, { once: true });
-    music.hidden = false;
+  // ---------------------------------------------------------------- her hand on it
+  const hand = { az: 0, el: 0, taz: 0, tel: 0, x: 0, y: 0, down: false };
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', (e) => { hand.down = true; hand.x = e.clientX; hand.y = e.clientY; try { el.setPointerCapture(e.pointerId); } catch {} });
+  el.addEventListener('pointermove', (e) => { if (!hand.down) return; hand.taz -= (e.clientX - hand.x) * 0.28; hand.tel = Math.max(-8, Math.min(66, hand.tel + (e.clientY - hand.y) * 0.22)); hand.x = e.clientX; hand.y = e.clientY; });
+  for (const k of ['pointerup', 'pointercancel']) el.addEventListener(k, () => (hand.down = false));
+
+  let aspect = 1, wide = true;
+  function size() {
+    aspect = innerWidth / innerHeight; wide = aspect > 1;
+    renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = aspect; camera.updateProjectionMatrix(); lampU.uAsp.value = aspect;
   }
-  let stage = null;
-  for (const { id, run, cut } of journey.slice(from)) {
-    const old = stage, stops = [];
-    stage = h('section', { class: `scene ${id}` });
-    if (old) {
-      if (cut) old.remove();
-      else { old.classList.add('leaving'); old.inert = true; wait(1500).then(() => old.remove()); }
-    }
-    world.append(stage);
-    world.dataset.scene = id;
-    document.body.classList.remove('light');
-    await run({
-      stage, sky, motes, veil, unveil, look,
-      copy: content[id],
-      audio: { ...audio, play: (m, f) => { audio.wanted = m; audio.play(m, f); }, start() { audio.start(); music.hidden = false; } },
-      tick: (fn) => { const s = tick(fn); stops.push(s); return s; },
-      light: (v) => document.body.classList.toggle('light', v),
+  addEventListener('resize', size); size();
+
+  const mix = THREE.MathUtils.lerp, rad = THREE.MathUtils.degToRad, tan = Math.tan(rad(15));
+  const eye = new THREE.Vector3(), aim = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
+  // Where the envelope rests and the letter opens: beside the bouquet, or at its foot on a phone.
+  const rest = () => (wide ? { env: [2.95, 1.2, 0.8], envR: [-0.06, -0.24, -0.09], envS: 1, page: [3.08, 2.55, 1.2], pageR: [-0.03, -0.2, 0.025], pageS: 1.42, down: -0.42 }
+    : { env: [0, 0.5, 2.1], envR: [-0.1, 0.06, -0.05], envS: 1.12, page: [0, 0.5, 2.6], pageR: [-0.1, 0, 0.018], pageS: 1.62, down: -0.35 });
+
+  function pose(time) {
+    U.uT.value = S.t + Math.max(0, time - END); U.uGather.value = S.gather;
+    const live = U.uT.value;
+    ribbon.set(S);
+    air.set(live + 1, S.gold, S.petals + Math.max(0, time - END));
+    lampU.uGlow.value = S.glow;
+
+    const k = rest(), env = post.envelope, pg = post.letter, bob = Math.sin(live * 0.9) * 0.018;
+    post.root.visible = S.arrive > 0;
+    const far = 1 - S.arrive;
+    env.position.set(k.env[0] + far * (wide ? 3.4 : 2.6), k.env[1] + far * 1.3 + bob + k.down * S.lift, k.env[2] + far * 1.4 - S.lift * 0.25);
+    env.rotation.set(k.envR[0] + far * 0.7, k.envR[1] - far * 2.6, k.envR[2] + far * 0.8);
+    env.scale.setScalar(k.envS * mix(0.7, 1, S.arrive));
+    post.flap.rotation.x = S.flap * -2.96; post.flap.position.set(0, 0.54 - S.flap * 0.012, -S.flap * 0.012);
+    post.fold(S.unfold); post.pen.value = S.pen;
+    // Rides inside the envelope, then rises out of it and comes forward to be read.
+    env.updateMatrix(); pg.visible = S.flap > 0.4;
+    A.set(0, mix(-0.26, 0.78, S.slide), 0.002).applyMatrix4(env.matrix); B.set(...k.page); B.y += bob * 0.7;
+    pg.position.lerpVectors(A, B, S.lift); pg.position.z += Math.sin(S.lift * Math.PI) * 0.25;
+    pg.rotation.set(mix(env.rotation.x, k.pageR[0], S.lift), mix(env.rotation.y, k.pageR[1], S.lift), mix(env.rotation.z, k.pageR[2], S.lift));
+    pg.scale.setScalar(mix(env.scale.x * 0.98, k.pageS, S.lift));
+
+    hand.az += (hand.taz - hand.az) * 0.09; hand.el += (hand.tel - hand.el) * 0.09;
+    if (!hand.down) { hand.taz *= 0.992; hand.tel *= 0.992; } // it drifts back to its best side
+    const drift = Math.max(0, Math.min(1, (live - END + 3) / 6)) * Math.sin(live * 0.16) * 5;
+    const w = mix(cam.w, wide ? 8.3 : 4.25, cam.aside), r = Math.max(cam.r, w / (2 * tan * aspect));
+    const az = rad(cam.az + hand.az + drift), e = rad(Math.max(1.5, Math.min(80, cam.el + hand.el)));
+    aim.set(cam.x + cam.aside * (wide ? 1.4 : 0), mix(cam.y, wide ? 2.2 : 1.62, cam.aside), cam.z);
+    eye.set(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)).multiplyScalar(r).add(aim);
+    eye.y = Math.max(0.15, eye.y);
+    camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
+    U.uRight.value.setFromMatrixColumn(camera.matrixWorld, 0); U.uUp.value.setFromMatrixColumn(camera.matrixWorld, 1);
+  }
+
+  let frames = 0;
+  function draw() {
+    if (frames++ % (phone ? 4 : 2) === 0) bouquet.shadows();
+    renderer.clear(); renderer.render(roomScene, full);
+    // First the reflection: the same world, upside down, under a dark polish.
+    root.scale.y = -1; U.uMirror.value = 1; U.uEye.value.copy(eye).setY(-eye.y); post.root.visible &&= wide; post.letter.visible &&= S.lift < 0.02;
+    renderer.render(scene, camera);
+    renderer.render(floorScene, camera); renderer.clearDepth();
+    root.scale.y = 1; U.uMirror.value = 0; U.uEye.value.copy(eye); post.root.visible = S.arrive > 0; post.letter.visible = S.flap > 0.4;
+    renderer.render(scene, camera);
+  }
+
+  if (params.has('t')) {
+    tl.seek(Math.min(Number(params.get('t')), END - 0.001), true);
+    window.__show = (t) => { tl.seek(Math.min(t, END - 0.001), true); hand.az = hand.taz; hand.el = hand.tel; pose(t); frames = 0; draw(); };
+    window.__show(Number(params.get('t'))); addEventListener('resize', () => window.__show(tl.time()));
+  } else {
+    let time = 0, last = 0, slow = 0, seen = 0;
+    renderer.setAnimationLoop((now) => {
+      const dt = Math.min(0.1, last ? (now - last) / 1000 : 0); last = now;
+      time += dt * tl.timeScale(); tl.time(Math.min(time, END), false);
+      // If a phone struggles, soften the resolution rather than drop frames.
+      if (++seen > 40 && dt < 0.1) { slow = slow * 0.97 + dt * 0.03; if (slow > 0.024 && ratio > 1.3 && seen > 90) { ratio = Math.max(1.25, ratio - 0.25); seen = 0; slow = 0.016; size(); } }
+      pose(time); draw(); window.__time = time;
     });
-    stops.forEach((s) => s());
   }
-  world.dataset.done = 'true';
+  window.__info = () => ({ ...renderer.info.render, ratio }); window.__ready = true;
 }
-window.__audio = () => audio.state; // read by the tests
-begin();
+
+start().catch((e) => {
+  console.error(e);
+  const p = document.createElement('p'); p.id = 'sorry'; p.textContent = 'This needs a browser with 3D graphics. Try opening it in Safari or Chrome.'; document.body.append(p);
+});
