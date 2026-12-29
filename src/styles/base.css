@@ -21,7 +21,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 button:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; border-radius: 8px; }
 svg { display: block; width: 100%; overflow: visible; }
 h1, h2 { font-weight: 400; text-wrap: balance; }
-p { text-wrap: pretty; }
+p { text-wrap: pretty; } .words { text-wrap: balance; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .layer { transform: translate3d(calc(var(--px) * var(--d) * -1px), calc(var(--py) * var(--d) * -0.4px), 0); }
 

@@ -95,8 +95,8 @@ export default async function wedding({ stage, copy, sky, motes, audio, light })
 
   // ---- and then, unexpectedly, it means something
   drop(paper, 900); drop(venue, 1200);
-  audio.play('quiet', 3); sky.go('night', 4); light(false); motes.stars(0.6);
-  await wait(1200);
+  audio.play('quiet', 3); sky.go('night', 1.8); light(false); motes.stars(0.6);
+  await wait(2000);
   const keep = h('div', { class: 'keepsake' }, ring());
   await show(stage, keep);
   await wait(1200);

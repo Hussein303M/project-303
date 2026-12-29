@@ -7,7 +7,7 @@
 @keyframes thread { 50% { transform: scaleX(2); opacity: 0.4; } }
 
 /* ---------- beginning */
-.beginning { --lift: 0; animation: rise 2.4s ease both; }
+.beginning { --lift: 0; isolation: isolate; animation: rise 2.4s ease both; }
 @keyframes rise { from { opacity: 0; } }
 .beginning .land { position: absolute; left: -40px; right: -40px; bottom: 25%; height: 46%; pointer-events: none; }
 .beginning .land > div { position: absolute; inset: auto 0 0; }
@@ -16,7 +16,7 @@
 .mid { height: 70%; color: color-mix(in srgb, #64549a calc(var(--lift) * 100%), #111230); }
 .near { height: 56%; color: color-mix(in srgb, #3a3170 calc(var(--lift) * 100%), #0b0c22); }
 .lake { position: absolute; inset: 75% 0 0; background: linear-gradient(color-mix(in srgb, #b98bb0 calc(var(--lift) * 100%), #11122c), color-mix(in srgb, #2c2659 calc(var(--lift) * 100%), #080919)); overflow: hidden; }
-.glitter { position: absolute; left: 50%; top: 0; width: 170px; height: 100%; margin-left: -85px; opacity: calc(0.1 + var(--lift) * 0.75); }
+.glitter { position: absolute; left: 50%; top: 0; width: 170px; height: 100%; margin-left: -85px; -webkit-mask: linear-gradient(#000 25%, transparent 62%); mask: linear-gradient(#000 25%, transparent 62%); opacity: calc(0.1 + var(--lift) * 0.75); }
 .glitter i { position: absolute; left: 0; right: 0; top: calc(var(--i) * 9%); height: 3px; border-radius: 50%; background: #fff1dc; filter: blur(1px); animation: ripple 3.4s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.73s); }
 @keyframes ripple { from { transform: scaleX(0.25) translateX(-14px); opacity: 0.35; } to { transform: scaleX(0.85) translateX(12px); opacity: 0.9; } }
 .moon { position: absolute; left: 50%; top: 53%; width: 116px; height: 116px; margin: -58px; touch-action: none; transform: translateY(calc(var(--lift) * -31vh)); z-index: 0; cursor: grab; border-radius: 50%; }
@@ -34,7 +34,7 @@
 .isle .lit-window { transition: fill 0.8s; } .isle.found .lit-window { fill: #ffd27f; filter: drop-shadow(0 0 6px #ffd27f); }
 .ship.found svg { animation: spin-bob 2.2s var(--out); }
 @keyframes spin-bob { 30% { transform: translateY(-16px) rotate(-12deg); } 60% { transform: translateY(4px) rotate(9deg); } }
-.whale { position: absolute; top: 10%; left: 0; width: clamp(250px, 70vw, 460px); opacity: 0; animation: swim 17s linear forwards; pointer-events: none; }
+.whale { z-index: -1; position: absolute; top: 10%; left: 0; width: clamp(250px, 70vw, 460px); opacity: 0; animation: swim 17s linear forwards; pointer-events: none; }
 .whale svg { animation: bob 5s ease-in-out infinite alternate; filter: drop-shadow(0 0 8px #cbb8f0); }
 .whale-line { stroke-dasharray: 1; animation: draw 3s ease both; }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -63,7 +63,7 @@
 .folder .cover { position: relative; background: linear-gradient(160deg, #ecca9f, #d9ad83); padding: 40px 26px 30px; border-radius: 0 9px 9px 9px; box-shadow: 0 30px 60px #0009; display: grid; gap: 20px; }
 .folder h2 { font: 700 clamp(33px, 9.6vw, 44px)/1 var(--type); letter-spacing: -0.04em; }
 .folder p { font-size: 17px; max-width: 17em; }
-.stamp { position: absolute; right: 14px; bottom: 100px; color: #b5304f; border: 3px solid; padding: 7px 10px 4px; font: 700 18px/1 var(--type); text-transform: uppercase; transform: rotate(-11deg); opacity: 0.82; border-radius: 4px; mix-blend-mode: multiply; }
+.stamp { position: absolute; right: 12px; top: -24px; background: #e8c598; color: #b5304f; border: 3px solid; padding: 7px 10px 4px; font: 700 18px/1 var(--type); text-transform: uppercase; transform: rotate(-11deg); border-radius: 4px; }
 .lucia .btn { font: 700 17px/1.2 var(--type); border-radius: 5px; padding: 15px 20px 12px; }
 .btn.dark { background: #2b2549; color: var(--cream); border-color: #2b2549; width: 100%; }
 .sheet { position: relative; width: min(420px, 100%); max-height: 100%; overflow: hidden auto; background: #f9efe0; color: #2f2740; padding: 24px 20px 20px; box-shadow: 0 30px 70px #000b; display: grid; gap: 15px; opacity: 0; transform: translateY(70px) rotate(4deg); transition: opacity 0.35s, transform 0.75s var(--out); border-radius: 3px; }
@@ -81,6 +81,7 @@
 .machine { background: #2b2549; padding: 9px; border-radius: 8px; } .graph { display: block; width: 100%; height: auto; border-radius: 3px; }
 .panic .machine { animation: shake 0.3s infinite; }
 .asks { display: grid; gap: 8px; }
+.swap { display: grid; align-items: center; } .swap > * { grid-area: 1 / 1; } .swap .slot { pointer-events: none; } .swap .asks { transition: opacity 0.4s; } .swap.done .asks { opacity: 0; } .swap.done .slot { pointer-events: auto; }
 .ask { min-height: 47px; padding: 11px 14px 9px; text-align: left; font-size: 17px; line-height: 1.2; border: 1.5px solid #2b2549; border-radius: 5px; transition: background 0.3s; }
 .ask.asked { background: #e7d7e4; }
 .ask:active { background: #dcc6e4; }
@@ -92,7 +93,7 @@
 .bench { text-align: center; display: grid; gap: 34px; width: min(420px, 100%); opacity: 0; transition: opacity 0.8s; }
 .bench.in { opacity: 1; } .bench h2 { font: 700 clamp(28px, 8vw, 42px)/1.15 var(--type); letter-spacing: -0.03em; } .opts { display: grid; gap: 12px; }
 .bench .btn.dark { background: var(--cream); color: var(--plum); }
-.stamp.huge { position: static; font-size: clamp(60px, 18vw, 120px); padding: 24px 24px 10px; border-width: 9px; background: #f9efe0; mix-blend-mode: normal; opacity: 0; transform: rotate(-11deg) scale(3); transition: transform 0.18s ease-in, opacity 0.1s; z-index: 4; border-radius: 10px; }
+.stamp.huge { position: static; font-size: clamp(60px, 18vw, 120px); padding: 24px 24px 10px; border-width: 9px; background: #f9efe0; opacity: 0; transform: rotate(-11deg) scale(3); transition: transform 0.18s ease-in, opacity 0.1s; z-index: 4; border-radius: 10px; }
 .stamp.huge.in { opacity: 1; transform: rotate(-11deg); }
 
 /* ---------- wedding */
@@ -134,7 +135,7 @@
 .auto { border-bottom: 1.5px solid #2b2549; font: 400 25px/1.1 var(--script); padding-bottom: 5px; overflow-wrap: anywhere; } .auto .todo { font: italic 17px/1.2 var(--fell); }
 .signhint { position: absolute; inset: 30px 0 auto; font-style: italic; font-size: 16px; opacity: 0.65; pointer-events: none; transition: opacity 0.3s; } .signhint.gone { opacity: 0; }
 .fine { font-size: 15px; font-style: italic; } .spent { visibility: hidden; }
-.seal { position: absolute; right: 22px; bottom: 16px; width: 98px; height: 98px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #e08aa2, #b04a6b); color: #fff4ea; font: 400 16px/1.05 var(--fell); box-shadow: 0 5px 12px #0003, inset 0 0 0 5px #ffffff2e; animation: press 0.35s ease-in both; } .seal span { max-width: 4.6em; }
+.seal { position: absolute; left: calc(50% - 41px); bottom: 11px; width: 78px; height: 78px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, #e08aa2, #b04a6b); color: #fff4ea; font: 400 16px/1.05 var(--fell); box-shadow: 0 5px 12px #0003, inset 0 0 0 5px #ffffff2e; animation: press 0.35s ease-in both; } .seal span { max-width: 4.6em; }
 @keyframes press { from { transform: scale(2.6) rotate(20deg); opacity: 0; } to { transform: rotate(-12deg); } }
 .keepsake { position: absolute; left: 50%; top: 26%; width: 104px; transform: translate(-50%, 0); opacity: 0; transition: opacity 1.6s; filter: drop-shadow(0 0 30px #f3c0c888); } .keepsake.in { opacity: 1; }
 .keepsake ~ .narrator, .wedding:has(.keepsake) .narrator.low { bottom: 30%; }
@@ -172,7 +173,7 @@
 .lantern-light { opacity: var(--heat); }
 .lantern.lit > svg .lantern-light { animation: flame 2.6s ease-in-out infinite alternate; } @keyframes flame { from { opacity: 0.86; } to { opacity: 1; } }
 .aura { position: absolute; left: 50%; top: 45%; width: 420px; height: 420px; margin: -210px; border-radius: 50%; background: radial-gradient(#ffcf9966, #f0a3a022 40%, transparent 66%); opacity: var(--heat); pointer-events: none; }
-.mirror { position: absolute; left: 0; top: 91%; width: 100%; transform: scaleY(-0.7); transform-origin: 50% 50%; opacity: 0.3; -webkit-mask: linear-gradient(transparent 20%, #000); mask: linear-gradient(transparent 20%, #000); filter: blur(3px); pointer-events: none; }
+.mirror { position: absolute; left: 0; top: 76%; width: 100%; transform: scaleY(-0.7); transform-origin: 50% 50%; opacity: 0.3; -webkit-mask: linear-gradient(transparent 20%, #000); mask: linear-gradient(transparent 20%, #000); filter: blur(3px); pointer-events: none; }
 .holdhint { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) + 4vh); text-align: center; font-style: italic; font-size: 20px; opacity: 0; transition: opacity 1s 0.6s; pointer-events: none; z-index: 3; } .holdhint.in { opacity: 0.85; }
 .memory { position: absolute; left: 28px; right: 28px; margin: auto; max-width: 17em; top: calc(var(--st) + 13vh); text-align: center; font-size: clamp(25px, 6.8vw, 38px); line-height: 1.28; }
 .lanterns.dim { opacity: 0; }
@@ -184,8 +185,9 @@
 .halo { position: absolute; left: 50%; top: calc(47% - min(34vw, 250px) - 40px); width: 62px; margin-left: -31px; opacity: 0; transition: opacity 3s; filter: drop-shadow(0 0 22px #f3c0c8aa); } .halo.in { opacity: 1; } .halo .ring { animation: bob 6s ease-in-out infinite alternate; }
 .lastline { position: absolute; left: 28px; right: 28px; top: calc(47% + min(20vw, 150px)); text-align: center; font-size: clamp(22px, 5.8vw, 31px); font-style: italic; }
 
+@media (max-height: 640px) { .sheet { padding: 16px 18px; gap: 10px; } .graph { height: 96px; } .lucia { padding-top: calc(var(--st) + 48px); padding-bottom: 8px; } .ringbox { top: 36%; } .certificate { padding: 24px 22px 22px; gap: 11px; } .pad { height: 68px; } .signhint { top: 22px; } .seal { width: 66px; height: 66px; left: calc(50% - 33px); font-size: 14px; } }
 /* phones on their side, and very short screens */
-@media (max-height: 560px) {
+@media (max-height: 560px) and (orientation: landscape) {
   .sheet { padding: 14px 18px; gap: 9px; } .photo canvas { max-height: 34vh; width: auto; margin: auto; } .graph { max-height: 20vh; }
   .lucia { padding-top: calc(var(--st) + 8px); } .folder .cover { padding: 18px 22px; gap: 10px; }
   .certificate { padding: 18px; gap: 8px; max-height: calc(100% - 12px); overflow: auto; } .ringbox { top: 36%; } .open .jewel { transform: translateY(-20px); }

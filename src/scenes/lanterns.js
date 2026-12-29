@@ -19,7 +19,7 @@ export default async function lanterns({ stage, copy, sky, motes, audio, tick })
     let heat = 0, held = false, lit = false;
     await new Promise((done) => {
       const stop = tick((dt) => {
-        heat = clamp(heat + (held ? dt / 1.1 : -dt * 0.7));
+        heat = clamp(heat + (held ? dt / 1.1 : -dt * 0.3));
         lamp.style.setProperty('--heat', heat.toFixed(3));
         if (heat === 1 && !lit) { lit = true; stop(); done(); }
       });

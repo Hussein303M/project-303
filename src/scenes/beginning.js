@@ -56,7 +56,7 @@ export default async function beginning({ stage, copy, sky, motes, audio, veil }
   let both; const all = new Promise((r) => (both = r));
   const find = (el, key, n) => el.addEventListener('click', () => {
     if (stage.dataset.over) return;
-    el.classList.add('found'); audio.touch('chime', n); motes.burst(...centre(el), { n: 18 });
+    el.classList.add('found'); el.classList.remove('beckon'); audio.touch('chime', n); motes.burst(...centre(el), { n: 18 });
     seen.add(key);
     say.say(copy[key]).then(() => seen.size === 2 && both());
   });

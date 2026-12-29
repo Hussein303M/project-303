@@ -35,14 +35,16 @@ export default async function garden({ stage, copy, sky, motes, audio, tick }) {
   // ---- looking around: drag, wheel or arrow keys, with a little momentum
   let pos = 0, goal = 0, v = 0, drag = null, moved = 0;
   const room = () => main.offsetWidth - innerWidth;
-  pan.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, id: e.pointerId }; moved = 0; v = 0; });
+  pan.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, id: e.pointerId, t: e.timeStamp }; moved = 0; v = 0; });
   const move = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const dx = e.clientX - drag.x;
     drag.x = e.clientX; moved += Math.abs(dx);
-    goal = clamp(goal - dx, 0, room()); v = -dx * 60;
+    goal = clamp(goal - dx, 0, room());
+    const gap = Math.max(8, e.timeStamp - drag.t); drag.t = e.timeStamp;
+    v = clamp(lerp(v, (-dx / gap) * 1000, 0.4), -1100, 1100);
   };
-  const up = () => (drag = null);
+  const up = (e) => { if (drag && e.timeStamp - drag.t > 60) v = 0; drag = null; }; // finger stopped first: no glide
   addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   const wheel = (e) => { goal = clamp(goal + e.deltaX + e.deltaY, 0, room()); };
   const keys = (e) => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (k) goal = clamp(goal + k * innerWidth * 0.3, 0, room()); };

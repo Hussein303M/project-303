@@ -29,7 +29,7 @@ export function createMotes(back, front) {
     x: rand(-1, 1), y: rand(-1, 1), z: rand(0.15, 1), s: rand(0.5, 1.5), p: rand(0, 6.28), tint: Math.random() < 0.75 ? 'cream' : Math.random() < 0.5 ? 'lilac' : 'blush',
   }));
   const state = { glow: 0, glowTo: 0.6, fly: 0, flyTo: 0, dustN: 0, tint: ['cream'] };
-  let dust = [], bits = [], glyphs = [];
+  let dust = [], bits = [], glyphs = [], title = null;
 
   const newDust = () => ({ x: rand(0, W), y: rand(0, H), r: rand(3, 11), p: rand(0, 6.28), v: rand(4, 14), a: 0, tint: state.tint[Math.floor(rand(0, state.tint.length))] });
 
@@ -81,6 +81,14 @@ export function createMotes(back, front) {
       F.drawImage(sprites[g.tint], g.x - g.r, g.y - g.r, g.r * 2, g.r * 2);
       return !(g.leaving && g.a < 0.02);
     });
+    // Behind the lights, the word itself slowly glows into view.
+    if (title) {
+      title.a = lerp(title.a, title.leaving ? 0 : 0.82, dt * (title.wait > 0 ? 0 : title.leaving ? 2 : 0.7));
+      title.wait -= dt;
+      F.globalAlpha = title.a; F.font = title.font; F.textAlign = 'center'; F.textBaseline = 'middle'; F.fillStyle = '#fbeedd';
+      F.fillText(title.text, W / 2, H * title.y);
+      if (title.leaving && title.a < 0.02) title = null;
+    }
     F.globalAlpha = 1;
   });
 
@@ -97,7 +105,7 @@ export function createMotes(back, front) {
       for (let i = 0; i < n; i++) bits.push({ x: rand(0, W), y: rand(-H * 0.7, -10), vx: rand(-20, 20), vy: 60, g: 90, r: rand(5, 10), life: rand(6, 10), p: rand(0, 6.28), spin: rand(-1, 1), petal: colors[i % colors.length] });
     },
     // Lights fly in and spell a word. They start from (sx, sy) or from everywhere.
-    write(text, { y = 0.4, max = 640, from = null, n = W < 700 ? 300 : 440 } = {}) {
+    write(text, { y = 0.4, max = 640, from = null, n = W < 700 ? 420 : 560 } = {}) {
       const c = document.createElement('canvas'), g = c.getContext('2d');
       const w = Math.min(W * 0.84, max);
       const face = 'px "IM Fell Double Pica", serif';
@@ -112,11 +120,12 @@ export function createMotes(back, front) {
       for (let yy = 0; yy < c.height; yy += gap) for (let xx = 0; xx < c.width; xx += gap)
         if (px[(yy * Math.floor(c.width) + xx) * 4 + 3] > 128) pts.push([xx, yy]);
       for (let i = pts.length - 1; i > 0; i--) { const j = Math.floor(rand(0, i + 1)); [pts[i], pts[j]] = [pts[j], pts[i]]; }
+      title = { text, y, font: `italic ${fs}${face}`, a: 0, wait: 2.6 };
       glyphs = pts.slice(0, n).map(([a, b], i) => {
         const s = from ? from[i % from.length] : [rand(-40, W + 40), rand(-40, H + 40)];
-        return { x: s[0], y: s[1], tx: W / 2 - c.width / 2 + a, ty: H * y - c.height / 2 + b, r: rand(2.6, 6), a: 0, p: rand(0, 6.28), wait: rand(0, 1.8), pull: rand(1.1, 2.2), tint: i % 5 ? 'cream' : 'blush' };
+        return { x: s[0], y: s[1], tx: W / 2 - c.width / 2 + a, ty: H * y - c.height / 2 + b, r: rand(1.8, W < 700 ? 4 : 5.5), a: 0, p: rand(0, 6.28), wait: rand(0, 1.8), pull: rand(1.1, 2.2), tint: i % 5 ? 'cream' : 'blush' };
       });
     },
-    scatter() { for (const g of glyphs) { g.leaving = true; g.vx = rand(-22, 22); g.vy = rand(-34, 6); } },
+    scatter() { if (title) { title.leaving = true; title.wait = 0; } for (const g of glyphs) { g.leaving = true; g.vx = rand(-22, 22); g.vy = rand(-34, 6); } },
   };
 }

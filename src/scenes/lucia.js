@@ -93,7 +93,7 @@ export default async function lucia({ stage, copy, sky, motes, audio, unveil }) 
     const g = canvas.getContext('2d');
     const out = h('p', { class: 'cap', 'aria-live': 'polite' }, ...rich(c.idle));
     const qs = c.questions.map((q) => h('button', { type: 'button', class: 'ask' }, ...rich(q.ask)));
-    const el = await sheet(c, h('div', { class: 'machine' }, canvas), out, h('div', { class: 'asks' }, qs), h('div', { class: 'slot' }));
+    const el = await sheet(c, h('div', { class: 'machine' }, canvas), out, h('div', { class: 'swap' }, h('div', { class: 'asks' }, qs), h('div', { class: 'slot' })));
     let amp = 0.12, goal = 0.12, acc = 0;
     const trace = Array(160).fill(0);
     const stop = tick((dt, t) => {
@@ -123,6 +123,7 @@ export default async function lucia({ stage, copy, sky, motes, audio, unveil }) 
       await wait(1500);
       if (mine === turn) { el.classList.remove('panic'); if (!q.calm) goal = 0.12; if (asked.size === qs.length) done(); }
     })));
+    el.querySelector('.asks').inert = true; el.querySelector('.swap').classList.add('done');
     await next(el, c.next);
     stop();
   }

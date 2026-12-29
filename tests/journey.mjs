@@ -41,7 +41,7 @@ const play = {
   async lucia(u) {
     await u.see('.folder.in'); await u.pause(1100); await u.shot('folder'); await u.tap('.folder .btn');
     await u.see('.photo'); await u.pause(900); await u.shot('photo0');
-    for (let i = 1; i < 4; i++) { await u.tap('.slot .btn:enabled'); await u.pause(1300); await u.shot(`photo${i}`); }
+    for (let i = 1; i < 4; i++) { await u.tap('.slot .btn:enabled'); await u.pause(1800); await u.shot(`photo${i}`); }
     await u.tap('.slot .btn.in');
     await u.see('.asks');
     await u.pause(800);
@@ -64,7 +64,7 @@ const play = {
     for (const k of ['flower', 'star', 'cat', 'jar', 'house', 'crane', 'lily']) {
       await u.bring(`.find.${k}`); await u.tap(`.find.${k}`); await u.pause(1500); await u.shot(k);
     }
-    await u.see('.garden.up'); await u.pause(4200); await u.shot('name');
+    await u.see('.garden.up'); await u.pause(3600); await u.shot('name');
   },
   async lanterns(u) {
     for (let i = 0; i < 4; i++) { await u.see('.lantern.in:not(.lit)'); await u.pause(900); if (!i) await u.shot('unlit'); await u.hold('.lantern.in:not(.lit)', 1700); await u.pause(1700); await u.shot(`lit${i}`); }
@@ -72,15 +72,15 @@ const play = {
   },
   async finale(u) {
     await u.see('.letter'); await u.pause(1500); await u.shot('letter');
-    await u.page.waitForFunction(() => document.querySelector('.halo.in'), null, { timeout: 150000 }); await u.pause(4000); await u.shot('last');
+    await u.page.waitForFunction(() => document.querySelector('.halo.in'), null, { timeout: 150000 }); await u.pause(3500); await u.shot('last');
   },
 };
 
 function hands(page, tag, log) {
   const u = {
     page, pause: (ms) => page.waitForTimeout(ms),
-    see: (s) => page.waitForSelector(s, { state: 'visible', timeout: 45000 }),
-    async point(s) { const el = page.locator(s).first(); await el.waitFor({ state: 'visible', timeout: 45000 }); const b = await el.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; },
+    see: (s) => page.waitForSelector(s, { state: 'visible', timeout: 25000 }),
+    async point(s) { const el = page.locator(s).first(); await el.waitFor({ state: 'visible', timeout: 25000 }); const b = await el.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; },
     // A real press at real coordinates: fails if something is covering the target.
     async tap(s) {
       const [x, y] = await u.point(s);
@@ -127,11 +127,11 @@ async function run(dev, scene) {
     await page.goto(`${base}?speed=${SPEED}&scene=${scene}`);
     const u = hands(page, tag, log);
     for (const s of FULL ? order : [scene]) {
-      await page.waitForFunction((s) => document.querySelector('#world').dataset.scene === s, s, { timeout: 60000 });
+      await page.waitForFunction((s) => document.querySelector('#world').dataset.scene === s, s, { timeout: 30000 });
       await play[s](u);
       if (FULL) log.info = [...(log.info ?? []), (await page.evaluate(() => { const a = window.__audio(); return `${a.mood}/${a.ctx}`; }))];
     }
-    await page.waitForFunction((s) => { const d = document.querySelector('#world').dataset; return d.done || d.scene !== s; }, FULL ? 'finale' : scene, { timeout: 60000 });
+    await page.waitForFunction((s) => { const d = document.querySelector('#world').dataset; return d.done || d.scene !== s; }, FULL ? 'finale' : scene, { timeout: 30000 });
   } catch (e) { log.push(`${tag}: STUCK ${e.message.split('\n')[0]}`); await page.screenshot({ path: `tests/shots/${tag}-STUCK.png` }).catch(() => {}); }
   await ctx.close();
   console.log(`${log.length ? 'x' : 'ok'} ${tag} ${((Date.now() - t0) / 1000).toFixed(0)}s${log.info ? ' music: ' + log.info.join(' > ') : ''}${log.map((l) => '\n    ' + l).join('')}`);

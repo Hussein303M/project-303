@@ -120,9 +120,9 @@ export const door = () => { const g = id('d'); return art(`<svg viewBox="0 0 160
 export const lantern = () => { const g = id('l'), k = id('k'); return art(`<svg viewBox="0 0 160 210" aria-hidden="true">
   <defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9b7ae"/><stop offset=".6" stop-color="#ffd9a6"/><stop offset="1" stop-color="#fff1d6"/></linearGradient>
   <radialGradient id="${k}" cx=".5" cy=".75" r=".6"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ffc98a" stop-opacity="0"/></radialGradient></defs>
-  <path d="M34 34C48 8 112 8 126 34l12 126c-20 16-96 16-116 0z" fill="#4c4270"/>
-  <g class="lantern-light"><path d="M34 34C48 8 112 8 126 34l12 126c-20 16-96 16-116 0z" fill="url(#${g})"/><path d="M34 34C48 8 112 8 126 34l12 126c-20 16-96 16-116 0z" fill="url(#${k})"/></g>
-  <path d="M60 18L52 170M100 18l8 152" stroke="#2a2450" stroke-opacity=".22" stroke-width="2"/><path d="M22 160c20 16 96 16 116 0v8c-20 16-96 16-116 0z" fill="#3a3160"/>
+  <path d="M30 66C30 10 130 10 130 66L112 164H48z" fill="#4c4270"/>
+  <g class="lantern-light"><path d="M30 66C30 10 130 10 130 66L112 164H48z" fill="url(#${g})"/><path d="M30 66C30 10 130 10 130 66L112 164H48z" fill="url(#${k})"/></g>
+  <path d="M64 26C54 60 62 120 66 164M96 26C106 60 98 120 94 164" fill="none" stroke="#2a2450" stroke-opacity=".22" stroke-width="2"/><path d="M34 162h92l-8 14H42z" fill="#3a3160"/>
 </svg>`); };
 
 // ---- garden finds
@@ -134,16 +134,16 @@ export function flower(petal = '#f0b9c6', heart = '#ffd9a0') {
   <path d="M100 92c-6 70 10 130 0 208" stroke="#6d8f86" stroke-width="6" fill="none"/><path d="M100 214c-40-4-54-30-56-46 30 0 52 16 56 46zM102 244c36-6 48-26 50-44-28 2-46 18-50 44z" fill="#6d8f86"/>
   <g class="petals">${p}<circle cx="100" cy="92" r="12" fill="${heart}"/></g></svg>`);
 }
-export const cat = () => art(`<svg viewBox="0 0 220 130" aria-hidden="true"><path class="cat-tail" d="M176 104c40 4 40-34 20-38" stroke="#2b2549" stroke-width="13" stroke-linecap="round" fill="none"/>
-  <path d="M34 116c-10-50 40-74 88-68 48 4 72 36 64 68z" fill="#2b2549"/><path d="M30 60l4-30 20 16c8-3 18-3 26 0l18-16 4 32c6 28-10 44-36 44s-42-18-36-46z" fill="#372f5c"/>
+export const cat = () => art(`<svg viewBox="0 0 220 130" aria-hidden="true"><path class="cat-tail" d="M176 104c40 4 40-34 20-38" stroke="#dcc3d6" stroke-width="13" stroke-linecap="round" fill="none"/>
+  <path d="M34 116c-10-50 40-74 88-68 48 4 72 36 64 68z" fill="#dcc3d6"/><path d="M30 60l4-30 20 16c8-3 18-3 26 0l18-16 4 32c6 28-10 44-36 44s-42-18-36-46z" fill="#f6e7e4"/>
   <path d="M37 40l2 14 9-8zM95 40l-2 14-9-8z" fill="#c78aa4"/>
-  <g class="cat-shut"><path d="M44 72q7 6 14 0M74 72q7 6 14 0" stroke="#fbeedd" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+  <g class="cat-shut"><path d="M44 72q7 6 14 0M74 72q7 6 14 0" stroke="#2b2549" stroke-width="3" fill="none" stroke-linecap="round"/></g>
   <g class="cat-open"><ellipse cx="51" cy="71" rx="8" ry="9" fill="#ffd9a0"/><ellipse cx="81" cy="71" rx="8" ry="9" fill="#ffd9a0"/><ellipse cx="51" cy="71" rx="3.5" ry="7.5" fill="#141432"/><ellipse cx="81" cy="71" rx="3.5" ry="7.5" fill="#141432"/></g>
-  <path d="M62 82h8l-4 5z" fill="#e79fb2"/><path d="M66 87q-5 7-11 3M66 87q5 7 11 3" stroke="#fbeedd" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`);
+  <path d="M62 82h8l-4 5z" fill="#e79fb2"/><path d="M66 87q-5 7-11 3M66 87q5 7 11 3" stroke="#2b2549" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`);
 export const jar = () => art(`<svg viewBox="0 0 130 170" aria-hidden="true"><path d="M24 48c-14 12-16 30-16 50v40c0 18 10 26 26 26h62c16 0 26-8 26-26V98c0-20-2-38-16-50z" fill="#cbb8f0" fill-opacity=".2" stroke="#e9defd" stroke-opacity=".7" stroke-width="3"/>
   <g class="jar-lights" fill="#ffe2ad"><circle cx="44" cy="120" r="5"/><circle cx="82" cy="98" r="6"/><circle cx="64" cy="138" r="4"/><circle cx="92" cy="134" r="5"/><circle cx="38" cy="88" r="4"/></g>
   <path d="M22 80c-4 18-4 30-3 46" stroke="#fff" stroke-opacity=".7" stroke-width="4" stroke-linecap="round" fill="none"/><path class="jar-lid" d="M22 26h86v22H22z" fill="#c98f8a"/></svg>`);
-export const star = () => art(`<svg viewBox="0 0 120 330" aria-hidden="true"><path d="M60 0v210" stroke="#fbeedd" stroke-opacity=".5" stroke-width="1.5"/><path class="hung" d="M60 206c5 34 14 44 50 52-36 8-45 18-50 54-5-36-14-46-50-54 36-8 45-18 50-52z" fill="#fff1d6"/></svg>`);
+export const star = () => art(`<svg viewBox="0 0 120 330" aria-hidden="true"><path d="M60 128v82" stroke="#fbeedd" stroke-opacity=".4" stroke-width="1.5"/><path class="hung" d="M60 206c5 34 14 44 50 52-36 8-45 18-50 54-5-36-14-46-50-54 36-8 45-18 50-52z" fill="#fff1d6"/></svg>`);
 export const house = () => art(`<svg viewBox="0 0 170 180" aria-hidden="true"><path d="M52 92h66c8 30 10 56 4 82H48c-6-26-4-52 4-82z" fill="#f6e3d6"/><path d="M8 96C10 40 50 10 85 10s75 30 77 86c-30 14-124 14-154 0z" fill="#c26f8c"/>
   <g fill="#fbeedd"><ellipse cx="54" cy="58" rx="13" ry="10"/><ellipse cx="102" cy="40" rx="12" ry="9"/><ellipse cx="126" cy="76" rx="10" ry="8"/><ellipse cx="84" cy="80" rx="9" ry="6"/></g>
   <path d="M72 174v-32a13 13 0 0 1 26 0v32z" fill="#6a5a94"/><circle cx="93" cy="156" r="2" fill="#ffd9a0"/><g class="house-lit"><circle cx="62" cy="122" r="7"/><circle cx="108" cy="122" r="7"/></g></svg>`);
