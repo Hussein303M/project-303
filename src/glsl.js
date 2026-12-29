@@ -3,7 +3,7 @@ import { HC, HS } from './heart.js';
 const f = (n) => n.toFixed(4);
 export const BOTANY = /* glsl */ `
 precision highp float;
-uniform float uT, uGather, uWind, uHeart, uStrip;
+uniform float uT, uGather, uWind, uHeart, uStrip, uHole;
 uniform vec3 uPulse;
 const vec3 HC = vec3(${HC.map(f)});
 uniform highp sampler2D tPlant, tPetal;
@@ -21,6 +21,7 @@ vec3 throb(vec3 p) {
   float a = .13 * uPulse.y * low * clamp(.3 - h.y, 0., 1.2), c = cos(a), s = sin(a);
   h.xz = mat2(c, -s, s, c) * h.xz * k;
   h.y = mix(h.y, .25 + (h.y - .25) * (1. - .075 * uPulse.y), low) - .03 * uPulse.y * mid + .02 * uPulse.z * high;
+  float r = length(h.xy) + 1e-4; h.xy *= sqrt(r*r + uHole*uHole) / r; // it opens from its centre, and lets us through
   return HC + h * ${f(HS)};
 }
 Plant getPlant(float id) {

@@ -9,7 +9,8 @@ import { createAir } from './air.js';
 import { createName } from './name.js';
 import { HC, beat } from './heart.js';
 import { BEATS, plants } from './plants.js';
-import { MESSAGE, NAME, OPENING } from './words.js';
+import { createEye } from './eye.js';
+import { EYES, MESSAGE, NAME, OPENING } from './words.js';
 
 const params = new URLSearchParams(location.search); // ?t=30 freezes a moment, ?speed=4 hurries (both for testing)
 const phone = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
@@ -21,7 +22,7 @@ async function start() {
   renderer.autoClear = false;
   document.body.prepend(renderer.domElement);
   let ratio = Math.min(devicePixelRatio || 1, 2);
-  const scene = new THREE.Scene(), root = new THREE.Group(), camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+  const scene = new THREE.Scene(), root = new THREE.Group(), camera = new THREE.PerspectiveCamera(30, 1, 0.1, 160);
   scene.add(root);
   const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; pmrem.dispose(); scene.environmentIntensity = 0.42;
   const key = new THREE.DirectionalLight('#ffeedd', 2.3); key.position.set(-4.4, 7, 5.5); const rim = new THREE.DirectionalLight('#f0b8b8', 1.1); rim.position.set(5, 3, -5);
@@ -29,24 +30,25 @@ async function start() {
 
   const bouquet = createBouquet({ renderer, motes: phone ? 16000 : 26000, light: phone });
   const ribbon = createRibbon(), post = createLetter(), air = createAir(ratio, phone ? 110 : 170);
-  const name = createName();
+  const name = createName(NAME, [0.95, 0.1, 0.09]), eyes = createName(EYES, [0.09, 0.27, 1], 1.1), vision = createEye({ light: phone, px: 1000 });
+  const FAR = 90; vision.root.position.set(HC[0], HC[1], HC[2] - FAR); scene.add(vision.root, eyes.mesh); // the eye waits far behind the heart
   root.add(name.mesh, bouquet.group, ribbon.group, post.root, air.group);
   const { U } = bouquet;
 
   // A near-black room with a breath of rose light, and a floor polished like a mirror.
-  const full = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), roomScene = new THREE.Scene(), lampU = { uAsp: { value: 1 }, uGlow: { value: 0 } };
+  const full = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), roomScene = new THREE.Scene(), lampU = { uAsp: { value: 1 }, uGlow: { value: 0 }, uDark: { value: 0 } }, floorU = { uGone: { value: 0 } };
   roomScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: lampU, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=vec4(position.xy,0.,1.); }',
-    fragmentShader: 'varying vec2 v; uniform float uAsp,uGlow; void main(){ vec2 p=(v-vec2(0.,.12))*vec2(min(uAsp,1.4),1.); float d=exp(-dot(p,p)*1.7); float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); gl_FragColor=vec4(mix(vec3(.016,.012,.018),vec3(.105,.062,.076),d*uGlow)+(n-.5)/200.,1.); }' })));
-  const floorScene = new THREE.Scene(), floor = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false,
+    fragmentShader: 'varying vec2 v; uniform float uDark; uniform float uAsp,uGlow; void main(){ vec2 p=(v-vec2(0.,.12))*vec2(min(uAsp,1.4),1.); float d=exp(-dot(p,p)*1.7); float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); gl_FragColor=vec4(mix(vec3(.016,.012,.018),vec3(.105,.062,.076),d*uGlow)+(n-.5)/200.,1.); gl_FragColor.rgb*=1.-uDark; }' })));
+  const floorScene = new THREE.Scene(), floor = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.ShaderMaterial({ uniforms: floorU, transparent: true, depthTest: false, depthWrite: false,
     vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'varying vec3 p; void main(){ float d=length(p.xy); gl_FragColor=vec4(vec3(.018,.012,.016)+vec3(.05,.03,.034)*exp(-d*d*.16), mix(.6,.0,smoothstep(7.,24.,d))); }' }));
+    fragmentShader: 'varying vec3 p; uniform float uGone; void main(){ float d=length(p.xy); gl_FragColor=vec4(mix(vec3(.018,.012,.016)+vec3(.05,.03,.034)*exp(-d*d*.16),vec3(.016,.012,.018),uGone), mix(mix(.6,.0,smoothstep(7.,24.,d)),1.,uGone)); }' }));
   floor.rotation.x = -Math.PI / 2; floorScene.add(floor);
 
   // ---------------------------------------------------------------- the film
-  const S = { t: 0, gather: 0, wrap: 0, tail: 0, bow: 0, gold: 0, petals: 0, glow: 0.25, arrive: 0, flap: 0, slide: 0, lift: 0, unfold: 0, pen: 0, touch: 0, strip: 0, heart: 0, core: 0, aura: 0, wake: 0, fall: 1, beat: 0, name: 0 };
+  const S = { t: 0, gather: 0, wrap: 0, tail: 0, bow: 0, gold: 0, petals: 0, glow: 0.25, arrive: 0, flap: 0, slide: 0, lift: 0, unfold: 0, pen: 0, touch: 0, strip: 0, heart: 0, core: 0, aura: 0, wake: 0, fall: 1, beat: 0, name: 0, bye: 0, still: 0, hole: 0, el: 90, near: 0, face: 0, iris: 0.3, blue: 0, dawn: 0, dim: 0, eyes: 0 };
   // r: distance, w: width that must fit on screen, el/az: angles in degrees, x/y/z: what we look at
   const cam = { r: 6.4, w: 2.9, az: -8, el: 3, x: 0, y: 3.55, z: 0.1, aside: 0 };
-  const END = 77, tl = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
+  const HEART = 77, END = 103, tl = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
   const go = (at, dur, to, ease) => tl.to(cam, { duration: dur, ...to, ...(ease && { ease }) }, at);
   tl.to(S, { t: END, duration: END, ease: 'none' }, 0);
   tl.to(S, { glow: 0.6, duration: 9 }, 1);
@@ -101,6 +103,26 @@ async function start() {
   go(F + 6.8, 12, { r: 7.7, w: innerWidth > innerHeight ? 2.35 : 2.6, el: 5, az: 12, y: 2.2 });
   tl.to(S, { name: 1.16, duration: 3.5, ease: 'none' }, BEATS.name);
   tl.call(() => { document.getElementById('said').textContent = NAME; }, null, BEATS.name + 3);
+  // Into the heart. It opens on a beat, and we fall straight through it, into the dark,
+  // toward one small blue light. One unbroken movement from here to the last frame.
+  const D = BEATS.dive;
+  tl.to(S, { bye: 1, duration: 1.7 }, D - 2);
+  tl.to(S, { still: 1, duration: 3 }, D - 2.6);
+  tl.to(cam, { az: 0, el: 0, duration: 3 }, D - 2.6);
+  tl.to(S, { glow: 0, duration: 3 }, D - 1.2);
+  tl.to(S, { hole: 1.2, duration: 2.7, ease: 'power2.in' }, D + 0.1);
+  tl.to(S, { aura: 0.001, duration: 1.7 }, D - 0.6);
+  tl.to(S, { gold: 0, duration: 3 }, D);
+  tl.to(S, { blue: 1, duration: 1.9 }, D + 0.2);
+  // Down over the field of flowers, then the light comes...
+  tl.to(S, { el: 13, duration: 4.4 }, D + 6.4);
+  tl.to(S, { iris: 1, duration: 5 }, D + 6.6);
+  tl.to(S, { dawn: 17, duration: 7, ease: 'power2.in' }, BEATS.dawn);
+  // ...and we rise, and it is looking at her.
+  tl.to(S, { el: 90, near: 1, duration: 6.4 }, BEATS.rise);
+  tl.to(S, { face: 1, dim: 1, duration: 4 }, BEATS.rise + 3.6);
+  tl.to(S, { eyes: 1.16, duration: 3.4, ease: 'none' }, BEATS.eyes);
+  tl.call(() => { document.getElementById('said').textContent = EYES; }, null, BEATS.eyes + 3);
   tl.timeScale(Number(params.get('speed')) || 1);
 
   // ---------------------------------------------------------------- her hand on it
@@ -129,7 +151,7 @@ async function start() {
   function size() {
     aspect = innerWidth / innerHeight; wide = aspect > 1;
     renderer.setPixelRatio(ratio); renderer.setSize(innerWidth, innerHeight, false);
-    U.uPx.value = (innerHeight * ratio) / 2; camera.aspect = aspect; camera.updateProjectionMatrix(); lampU.uAsp.value = aspect;
+    U.uPx.value = vision.U.uPx.value = (innerHeight * ratio) / 2; camera.aspect = aspect; camera.updateProjectionMatrix(); lampU.uAsp.value = aspect;
   }
   addEventListener('resize', size); size();
 
@@ -146,7 +168,7 @@ async function start() {
     ribbon.set(S); bouquet.moment(S);
     beat(Math.max(0, live - BEATS.pulse) * 1.02 % 1, U.uPulse.value).multiplyScalar(S.beat); // about 61 beats a minute
     air.set(live + 1 + Math.min(0, time), S.gold, S.petals + Math.max(0, time - END), S.fall);
-    lampU.uGlow.value = S.glow;
+    lampU.uGlow.value = S.glow; lampU.uDark.value = S.blue;
 
     const k = rest(), env = post.envelope, pg = post.letter, bob = Math.sin(live * 0.9) * 0.018;
     post.root.visible = S.arrive > 0;
@@ -165,29 +187,70 @@ async function start() {
 
     hand.az += (hand.taz - hand.az) * 0.09; hand.el += (hand.tel - hand.el) * 0.09;
     if (!hand.down) { hand.taz *= 0.992; hand.tel *= 0.992; } // it drifts back to its best side
-    const drift = Math.max(0, Math.min(1, (live - END + 3) / 6)) * Math.sin((live - END) * 0.16) * 14; // an unhurried turn, side to side
+    const drift = Math.max(0, Math.min(1, (live - HEART + 3) / 6)) * Math.sin((live - HEART) * 0.16) * 14; // an unhurried turn, side to side
     const w = mix(cam.w, wide ? 8.3 : 4.25, cam.aside), r = Math.max(cam.r, w / (2 * tan * aspect));
-    const az = rad(cam.az + hand.az + drift), e = rad(Math.max(1.5, Math.min(80, cam.el + hand.el)));
+    const calm = 1 - S.still, az = rad(cam.az + (hand.az + drift) * calm), e = rad(Math.max(1.5 * calm, Math.min(80, cam.el + hand.el * calm)));
     aim.set(cam.x + cam.aside * (wide ? 1.4 : 0), mix(cam.y, wide ? 2.2 : 1.62, cam.aside), cam.z);
-    aim.y -= S.heart * (wide ? 0.2 : 0.3); // room for the words
+    aim.y -= S.heart * (wide ? 0.2 : 0.3) * calm; aim.y = mix(aim.y, HC[1], S.still); // room for the words
     eye.set(Math.sin(az) * Math.cos(e), Math.sin(e), Math.cos(az) * Math.cos(e)).multiplyScalar(r).add(aim);
     eye.y = Math.max(0.15, eye.y);
     camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
-    // The last words always face her, just under the heart.
-    name.U.uPen.value = S.name; name.U.uPulse.value = U.uPulse.value.z;
+    if (live > BEATS.dive) fly(live, r);
+    look(live);
+    // The words always face her, just under the heart.
+    name.U.uPen.value = S.name; name.U.uFade.value = 1 - S.bye; name.U.uPulse.value = U.uPulse.value.z;
     A.setFromMatrixColumn(camera.matrixWorld, 1); B.setFromMatrixColumn(camera.matrixWorld, 2);
     name.mesh.position.set(...HC).addScaledVector(A, wide ? -1.42 : -1.6).addScaledVector(B, 1.3); name.mesh.quaternion.copy(camera.quaternion); name.mesh.scale.setScalar(wide ? 0.58 : 0.66);
   }
 
+  // From the heart to the eye. dist: how far from the eye; S.el: 90 faces it, 13 skims the flowers.
+  const turn = new THREE.Euler(0, 0, 0, 'ZXY');
+  const span = (w, h) => Math.max(w / (2 * tan * aspect), h / (2 * tan)); // the distance at which that much is in view
+  function fly(live, from) {
+    const x = Math.min(1, (live - BEATS.dive) / 9.6), gone = 1 - (1 - x ** 3) ** 2.2; // slow through the petals, fast through the dark, gentle on arrival
+    const low = span(3.4, 3.1), front = span(wide ? 7.8 : 6.1, wide ? 5.9 : 6), to = mix(low, front, S.near), dist = mix(FAR + from, to, gone);
+    const idle = Math.max(0, live - END + 4), sway = Math.sin(idle * 0.21) * 3 * Math.min(1, idle / 6);
+    turn.set(rad(90 - S.el) + rad(hand.el * 0.35) * S.face, rad(hand.az * 0.35 + sway) * S.face, rad((1 - Math.abs(S.el - 13) / 77) * -7));
+    camera.quaternion.setFromEuler(turn);
+    aim.set(0, S.near * (wide ? -0.36 : -0.55), 0.35 * (1 - S.el / 90)).add(vision.root.position);
+    eye.set(0, 0, dist).applyQuaternion(camera.quaternion).add(aim);
+    camera.position.copy(eye); camera.updateMatrixWorld();
+    vision.U.uFog.value = mix(9, front + 3, S.near) + low * 0.55 * (1 - S.near);
+  }
+  // What the eye does: it glances about, follows her finger, and blinks.
+  const glance = (n) => { const v = Math.sin(n * 91.7) * 43758.5453; return v - Math.floor(v); };
+  function look(live) {
+    const V = vision.U, t = live - BEATS.eyes;
+    vision.root.visible = live > BEATS.dive && S.blue > 0; root.visible = !(live > BEATS.dive && eye.z < HC[2] - 2.4);
+    if (!vision.root.visible) { eyes.mesh.visible = false; return; }
+    V.uT.value = live; V.uDawn.value = S.dawn; V.uIris.value = S.iris; V.uGlow.value = S.blue; V.uDim.value = S.dim; V.uWord.value = wide ? -2.15 : -2.85; V.uPulse.value = U.uPulse.value.z;
+    V.uCam.value.copy(eye).sub(vision.root.position);
+    let gx = 0, gy = 0, shut = 0;
+    if (t > 0) {
+      const n = Math.floor(t / 2.7), k = ease((t - n * 2.7) / 0.16), at = (i) => (i < 1 || i % 3 === 0 ? [0, 0] : [(glance(i) - 0.5) * 0.42, (glance(i + 40) - 0.5) * 0.16]), a = at(n - 1), b = at(n);
+      gx = mix(a[0], b[0], k); gy = mix(a[1], b[1], k);
+      for (const [every, first] of [[5.4, 4.1], [16.2, 4.52]]) { const p = (t - first) % every; if (t > first && p < 0.42) shut = Math.max(shut, p < 0.13 ? ease(p / 0.13) : 1 - ease((p - 0.17) / 0.25)); } // now and then, twice
+    }
+    V.uGaze.value.set(gx - Math.max(-0.4, Math.min(0.4, hand.az * 0.012)), gy + Math.max(-0.2, Math.min(0.2, hand.el * 0.008)));
+    V.uOpen.value = 1 - shut; V.uPupil.value = 0.035 * Math.sin(live * 0.7) + 0.03 * U.uPulse.value.z * S.face + 0.05 * (1 - S.face);
+    eyes.mesh.visible = S.eyes > 0; eyes.U.uPen.value = S.eyes; eyes.U.uPulse.value = U.uPulse.value.z;
+    A.setFromMatrixColumn(camera.matrixWorld, 1); B.setFromMatrixColumn(camera.matrixWorld, 2);
+    eyes.mesh.position.copy(vision.root.position).addScaledVector(A, wide ? -2.0 : -2.5).addScaledVector(B, 1.4); eyes.mesh.quaternion.copy(camera.quaternion); eyes.mesh.scale.setScalar(wide ? 0.8 : 1.3);
+  }
+
   let frames = 0;
   function draw() {
-    if (frames++ % (phone ? 4 : 2) === 0) bouquet.shadows();
+    const here = root.visible, floored = S.bye < 1;
+    if (here && frames++ % (phone ? 4 : 2) === 0) bouquet.shadows();
     renderer.clear(); renderer.render(roomScene, full);
     // First the reflection: the same world, upside down, under a dark polish.
+    if (floored) {
+    const v = vision.root.visible; vision.root.visible = eyes.mesh.visible = false; floorU.uGone.value = S.bye;
     root.scale.y = -1; U.uMirror.value = 1; U.uEye.value.copy(eye).setY(-eye.y); post.root.visible &&= wide; post.letter.visible &&= S.lift < 0.02; name.mesh.visible = false;
     renderer.render(scene, camera);
-    renderer.render(floorScene, camera); renderer.clearDepth();
-    root.scale.y = 1; U.uMirror.value = 0; U.uEye.value.copy(eye); post.root.visible = S.arrive > 0; post.letter.visible = S.flap > 0.4; name.mesh.visible = S.name > 0;
+    renderer.render(floorScene, camera); renderer.clearDepth(); vision.root.visible = v; eyes.mesh.visible = v && S.eyes > 0;
+    }
+    root.scale.y = 1; U.uMirror.value = 0; U.uEye.value.copy(eye); post.root.visible = S.arrive > 0; post.letter.visible = S.flap > 0.4; name.mesh.visible = S.name > 0 && S.bye < 1;
     renderer.render(scene, camera);
   }
 
@@ -197,7 +260,7 @@ async function start() {
     window.__show(Number(params.get('t'))); addEventListener('resize', () => window.__show(tl.time()));
   } else {
     // Rehearse once, unseen, so nothing has to load or compile when its moment comes.
-    for (const t of [L + 6, K + 4, END - 0.01, 0]) { tl.seek(t, true); pose(t || -LEAD); draw(); }
+    for (const t of [L + 6, K + 4, HEART, D + 3, END - 0.01, 0]) { tl.seek(t, true); pose(t || -LEAD); draw(); }
     let time = -LEAD, last = 0, slow = 0, seen = 0;
     renderer.setAnimationLoop((now) => {
       const dt = Math.min(0.1, last ? (now - last) / 1000 : 0); last = now;

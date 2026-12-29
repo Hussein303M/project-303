@@ -29,7 +29,7 @@ export function createBouquet({ renderer, motes: moteCount, light }) {
   const U = {
     uT: { value: 0 }, uGather: { value: 0 }, uWind: { value: 1 }, tPlant: { value: plantTex }, tPetal: { value: petalTex }, tDust: { value: dustTexture(aniso) },
     tShadow: { value: null }, uShadow: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uMirror: { value: 0 }, uShade: { value: 1 },
-    uPx: { value: 1000 }, uHeart: { value: 0 }, uStrip: { value: 0 }, uCore: { value: 0 }, uAura: { value: 0 }, uWake: { value: 0 }, uPulse: { value: new THREE.Vector3() },
+    uPx: { value: 1000 }, uHeart: { value: 0 }, uStrip: { value: 0 }, uCore: { value: 0 }, uAura: { value: 0 }, uWake: { value: 0 }, uHole: { value: 0 }, uPulse: { value: new THREE.Vector3() },
   };
   const group = new THREE.Group(), casters = [];
   const instanced = (base, n, attrs) => {
@@ -186,8 +186,9 @@ export function createBouquet({ renderer, motes: moteCount, light }) {
   const core = add(heartCore(), /* glsl */ `
     varying vec3 vP, vN, vH;
     void main() { vH = position; vP = throb(position); vN = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(vP, 1.); }`, /* glsl */ `
-    uniform sampler2D tDust; uniform float uCore; varying vec3 vP, vN, vH;
+    uniform sampler2D tDust; uniform float uCore, uHole; varying vec3 vP, vN, vH;
     void main() {
+      if (length(vH.xy - vec2(${HC[0].toFixed(3)}, ${HC[1].toFixed(3)})) < min(uHole * 3., .3)) discard; // the way through
       float come = uCore * 5.2 - (vH.y - .8) - texture2D(tDust, vH.xy * .9 + vH.z * .37).r * .9;
       if (come < 0.) discard;
       vec3 flesh = vec3(.10, .008, .014), c = heartLight(lit(vP, normalize(vN), flesh, .7, .1), vP, normalize(vN), flesh, .2, 1.) + vec3(1., .4, .2) * exp(-come * 12.) * .12;
@@ -330,7 +331,7 @@ export function createBouquet({ renderer, motes: moteCount, light }) {
   function moment(S) {
     const on = S.t > BEATS.heart, small = S.heart >= 1, show = (list, yes) => list.forEach((m) => (m.visible = yes));
     show(near, !small && S.t > 0.5); motes.visible = (S.t > 0 && S.t < 32) || (on && S.t < 72); show(far, small); show(extra, on); core.visible = S.core > 0; cords.visible = S.wake > 0;
-    U.uHeart.value = S.heart; U.uStrip.value = S.strip; U.uCore.value = S.core; U.uAura.value = S.aura; U.uWake.value = S.wake;
+    U.uHeart.value = S.heart; U.uStrip.value = S.strip; U.uCore.value = S.core; U.uAura.value = S.aura; U.uWake.value = S.wake; U.uHole.value = S.hole;
   }
   return { group, U, shadows, moment };
 }

@@ -7,3 +7,6 @@ export const MESSAGE = ['I love you,', 'rouhi. ❤️'];
 
 // Written in light beneath the beating heart, at the very end.
 export const NAME = 'Ya albi';
+
+// Written beneath the eye.
+export const EYES = '3youni';

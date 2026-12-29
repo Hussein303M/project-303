@@ -66,7 +66,7 @@ fill(13, 'eucalyptus', 0.42, () => R(1.72, 1.95), () => R(0.95, 1.2), 0.0, 0.5);
 fill(11, 'eucalyptus', 0.55, () => R(1.25, 1.4), () => R(1.0, 1.25), 0.05, 0.95); // deeper in, so no gaps show
 
 // ---------------------------------------------------------------- timing (seconds)
-export const BEATS = { hero: 1.4, heroBloom: 9.6, others: 14.2, filler: 20.5, gather: 26.5, ribbon: 29.5, beauty: 33, letter: 39.5, farewell: 57, untie: 58.4, heart: 59.6, wake: 66.2, pulse: 68.4, name: 71 };
+export const BEATS = { hero: 1.4, heroBloom: 9.6, others: 14.2, filler: 20.5, gather: 26.5, ribbon: 29.5, beauty: 33, letter: 39.5, farewell: 57, untie: 58.4, heart: 59.6, wake: 66.2, pulse: 68.4, name: 71, dive: 79.4, dawn: 88.4, rise: 91.4, eyes: 97.4 };
 let nf = 0, ng = 0, ne = 0;
 const flowersInOrder = plants.map((p, i) => i).filter((i) => i && !['gyp', 'eucalyptus'].includes(plants[i].kind))
   .sort((i, j) => plants[j].d.z + plants[j].d.y * 0.6 - plants[i].d.z - plants[i].d.y * 0.6); // front ones first, where she can see them
