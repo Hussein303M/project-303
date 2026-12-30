@@ -338,7 +338,7 @@ export function createBouquet({ renderer, motes: moteCount, light }) {
   // Show only what each part of the film needs.
   function moment(S) {
     const on = S.t > BEATS.heart, small = S.heart >= 1, show = (list, yes) => list.forEach((m) => (m.visible = yes));
-    show(near, !small && S.t > 0.5); motes.visible = (S.t > 0 && S.t < 32) || (on && S.t < 72); show(far, small); show(extra, on); core.visible = S.core > 0; cords.visible = S.wake > 0;
+    show(near, !small && S.t > 0.5); motes.visible = (S.t > 0 && S.t < 32) || (on && S.t < BEATS.heart + 12.4); show(far, small); show(extra, on); core.visible = S.core > 0; cords.visible = S.wake > 0;
     U.uHeart.value = S.heart; U.uStrip.value = S.strip; U.uCore.value = S.core; U.uAura.value = S.aura; U.uWake.value = S.wake; U.uHole.value = S.hole; U.uGold.value = S.gold;
   }
   return { group, U, shadows, moment };

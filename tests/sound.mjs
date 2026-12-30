@@ -13,7 +13,7 @@ async function run(name, kind, song) {
   const waits = await p.evaluate(() => window.__time), shown = await p.evaluate(() => getComputedStyle(document.getElementById('open')).opacity);
   await p.screenshot({ path: `tests/shots/sound-${name}-tap.png` });
   await p.evaluate(() => { window.__l = {}; setInterval(() => { const t = Math.floor(window.__time / 6) * 6; window.__l[t] = Math.max(window.__l[t] ?? 0, window.__loud()); }, 40); });
-  await p.click('#open'); await p.waitForFunction(() => window.__time > 129, null, { timeout: 80000 }).catch(() => log.push('did not finish'));
+  await p.click('#open'); await p.waitForFunction(() => window.__time > 120, null, { timeout: 80000 }).catch(() => log.push('did not finish'));
   const loud = await p.evaluate(() => Object.entries(window.__l).map(([k, v]) => [+k, v]).sort((a, b) => a[0] - b[0]).map(([k, v]) => `${k}:${v.toFixed(3)}`).join(' '));
   await p.waitForTimeout(1200); await p.screenshot({ path: `tests/shots/sound-${name}-end.png` });
   await p.click('#again', { timeout: 5000 }).catch(() => log.push('no replay')); await p.waitForTimeout(800); const back = await p.evaluate(() => [window.__time, getComputedStyle(document.getElementById('again')).pointerEvents]);

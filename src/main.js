@@ -4,7 +4,6 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import gsap from 'gsap';
 import { createBouquet } from './bouquet.js';
 import { createRibbon } from './ribbon.js';
-import { createLetter } from './letter.js';
 import { createAir } from './air.js';
 import { createName } from './name.js';
 import { HC, beat } from './heart.js';
@@ -30,10 +29,10 @@ async function start() {
   scene.add(key, rim);
 
   const bouquet = createBouquet({ renderer, motes: phone ? 16000 : 26000, light: phone });
-  const ribbon = createRibbon(), post = createLetter(), air = createAir(ratio, phone ? 110 : 170);
-  const name = createName(NAME.replace(' ', '\u2009'), [0.95, 0.1, 0.09]), eyes = createName(EYES, [1, 0.42, 0.08], 1.1), vision = createEye({ light: phone, px: 1000 });
+  const ribbon = createRibbon(), air = createAir(ratio, phone ? 110 : 170);
+  const note = createName(MESSAGE, [0.8, 0.08, 0.06], 1.1), name = createName(NAME.replace(' ', '\u2009'), [0.95, 0.1, 0.09]), eyes = createName(EYES, [1, 0.42, 0.08], 1.1), vision = createEye({ light: phone, px: 1000 });
   const FAR = 90; vision.root.position.set(HC[0], HC[1], HC[2] - FAR); scene.add(vision.root, eyes.mesh); // the eye waits far behind the heart
-  root.add(name.mesh, bouquet.group, ribbon.group, post.root, air.group);
+  root.add(note.mesh, name.mesh, bouquet.group, ribbon.group, air.group);
   const { U } = bouquet;
 
   // A near-black room with a breath of rose light, and a floor polished like a mirror.
@@ -46,10 +45,10 @@ async function start() {
   floor.rotation.x = -Math.PI / 2; floorScene.add(floor);
 
   // ---------------------------------------------------------------- the film
-  const S = { t: 0, gather: 0, wrap: 0, tail: 0, bow: 0, gold: 0, petals: 0, glow: 0.25, arrive: 0, flap: 0, slide: 0, lift: 0, unfold: 0, pen: 0, touch: 0, strip: 0, heart: 0, core: 0, aura: 0, wake: 0, fall: 1, beat: 0, name: 0, bye: 0, still: 0, hole: 0, el: 90, near: 0, face: 0, iris: 0.3, blue: 0, dawn: 0, dim: 0, eyes: 0, shut: 0, dark: 0, last: 0, last2: 0 };
+  const S = { t: 0, gather: 0, wrap: 0, tail: 0, bow: 0, gold: 0, petals: 0, glow: 0.25, note: 0, hush: 0, strip: 0, heart: 0, core: 0, aura: 0, wake: 0, fall: 1, beat: 0, name: 0, bye: 0, still: 0, hole: 0, el: 90, near: 0, face: 0, iris: 0.3, blue: 0, dawn: 0, dim: 0, eyes: 0, shut: 0, dark: 0, last: 0, last2: 0 };
   // r: distance, w: width that must fit on screen, el/az: angles in degrees, x/y/z: what we look at
   const cam = { r: 6.4, w: 2.9, az: -8, el: 3, x: 0, y: 3.55, z: 0.1, aside: 0 };
-  const HEART = 77, EYE = 103, END = 120, tl = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
+  const HEART = 68, EYE = 94, END = 111, tl = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
   const go = (at, dur, to, ease) => tl.to(cam, { duration: dur, ...to, ...(ease && { ease }) }, at);
   tl.to(S, { t: END, duration: END, ease: 'none' }, 0);
   tl.to(S, { glow: 0.6, duration: 9 }, 1);
@@ -70,23 +69,12 @@ async function start() {
   go(35.8, 3.6, { r: 9.8, w: 4.1, az: 0, el: 8, y: 2.2 });
   tl.to(S, { petals: END, duration: END, ease: 'none' }, BEATS.beauty);
   tl.to(S, { gold: 1, duration: 4 }, BEATS.beauty);
-  // The letter.
-  const L = BEATS.letter;
+  // The words beside it.
+  const L = BEATS.note, F = BEATS.farewell, K = BEATS.heart;
   tl.to(cam, { aside: 1, el: 7.5, r: 10.8, duration: 3.2 }, L - 0.8);
-  tl.to(S, { arrive: 1, duration: 2.4, ease: 'power2.out' }, L);
-  tl.to(S, { flap: 1, duration: 1.9 }, L + 2.5);
-  tl.to(S, { slide: 1, duration: 1.8, ease: 'power2.inOut' }, L + 4.1);
-  tl.to(S, { lift: 1, duration: 1.8, ease: 'power2.inOut' }, L + 5.7);
-  tl.to(S, { unfold: 1, duration: 2.1, ease: 'power1.inOut' }, L + 6.8);
-  tl.to(S, { pen: 1, duration: 5.2, ease: 'none' }, L + 9.1);
-  tl.call(() => { document.getElementById('said').textContent = MESSAGE.join(' '); }, null, L + 14.4);
-  // The letter folds itself away and leaves.
-  const F = BEATS.farewell, K = BEATS.heart;
-  tl.to(S, { unfold: 0, duration: 1.3, ease: 'power1.inOut' }, F);
-  tl.to(S, { lift: 0, duration: 1.4, ease: 'power2.inOut' }, F + 0.7);
-  tl.to(S, { slide: 0, duration: 1.1, ease: 'power1.inOut' }, F + 1.7);
-  tl.to(S, { flap: 0, duration: 0.8 }, F + 2.5);
-  tl.to(S, { arrive: 0, duration: 2, ease: 'power2.in' }, F + 2.7);
+  tl.to(S, { note: 1.16, duration: 4.6, ease: 'none' }, L + 0.6);
+  tl.call(() => { document.getElementById('said').textContent = MESSAGE.join(' '); }, null, L + 4.6);
+  tl.to(S, { hush: 1, duration: 1.5 }, F);
   // The ribbon unties, the stems draw up, and the flowers rise and become a heart.
   tl.to(S, { bow: 0, duration: 1.1, ease: 'power2.in' }, BEATS.untie);
   tl.to(S, { tail: 0, duration: 1, ease: 'power2.in' }, BEATS.untie + 0.7);
@@ -125,11 +113,11 @@ async function start() {
   tl.to(S, { eyes: 1.16, duration: 3.4, ease: 'none' }, BEATS.eyes);
   tl.call(() => { document.getElementById('said').textContent = EYES; }, null, BEATS.eyes + 3);
   // It looks at her a while longer, then closes, slowly, and there are only the last words.
-  tl.to(S, { shut: 1, duration: 2.6, ease: 'sine.inOut' }, 106.6);
-  tl.to(S, { dark: 1, duration: 3 }, 108.6);
-  tl.to(S, { last: 1.16, duration: 3.6, ease: 'none' }, 112.2);
-  tl.to(S, { last2: 1.16, duration: 2.8, ease: 'none' }, 115.8);
-  tl.call(() => { document.getElementById('said').textContent = LAST.join(', '); }, null, 118.6);
+  tl.to(S, { shut: 1, duration: 2.6, ease: 'sine.inOut' }, 97.6);
+  tl.to(S, { dark: 1, duration: 3 }, 99.6);
+  tl.to(S, { last: 1.16, duration: 3.6, ease: 'none' }, 103.2);
+  tl.to(S, { last2: 1.16, duration: 2.8, ease: 'none' }, 106.8);
+  tl.call(() => { document.getElementById('said').textContent = LAST.join(', '); }, null, 109.6);
   tl.timeScale(Number(params.get('speed')) || 1);
 
   // ---------------------------------------------------------------- her hand on it
@@ -164,10 +152,6 @@ async function start() {
 
   const mix = THREE.MathUtils.lerp, rad = THREE.MathUtils.degToRad, tan = Math.tan(rad(15));
   const eye = new THREE.Vector3(), aim = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3();
-  // Where the envelope rests and the letter opens: beside the bouquet, or at its foot on a phone.
-  const rest = () => (wide ? { env: [2.95, 1.2, 0.8], envR: [-0.06, -0.24, -0.09], envS: 1, page: [3.08, 2.55, 1.2], pageR: [-0.03, -0.2, 0.025], pageS: 1.42, down: -0.42 }
-    : { env: [0, 0.5, 2.1], envR: [-0.1, 0.06, -0.05], envS: 1.12, page: [0, 0.5, 2.6], pageR: [-0.1, 0, 0.018], pageS: 1.62, down: -0.35 });
-
   function pose(time) {
     speak(time);
     U.uT.value = S.t + Math.max(0, time - END); U.uGather.value = S.gather;
@@ -176,21 +160,6 @@ async function start() {
     beat(Math.max(0, live - BEATS.pulse) * 1.02 % 1, U.uPulse.value).multiplyScalar(S.beat); // about 61 beats a minute
     air.set(live + 1 + Math.min(0, time), S.gold, S.petals + Math.max(0, time - END), S.fall);
     lampU.uGlow.value = S.glow; lampU.uDark.value = S.blue;
-
-    const k = rest(), env = post.envelope, pg = post.letter, bob = Math.sin(live * 0.9) * 0.018;
-    post.root.visible = S.arrive > 0;
-    const far = 1 - S.arrive;
-    env.position.set(k.env[0] + far * (wide ? 3.4 : 2.6), k.env[1] + far * 1.3 + bob + k.down * S.lift, k.env[2] + far * 1.4 - S.lift * 0.25);
-    env.rotation.set(k.envR[0] + far * 0.7, k.envR[1] - far * 2.6, k.envR[2] + far * 0.8);
-    env.scale.setScalar(k.envS * mix(0.7, 1, S.arrive));
-    post.flap.rotation.x = S.flap * -2.96; post.flap.position.set(0, 0.54 - S.flap * 0.012, -S.flap * 0.012);
-    post.fold(S.unfold); post.pen.value = S.unfold > 0.03 ? S.pen : 0;
-    // Rides inside the envelope, then rises out of it and comes forward to be read.
-    env.updateMatrix(); pg.visible = S.flap > 0.4;
-    A.set(0, mix(-0.26, 0.78, S.slide), 0.002).applyMatrix4(env.matrix); B.set(...k.page); B.y += bob * 0.7;
-    pg.position.lerpVectors(A, B, S.lift); pg.position.z += Math.sin(S.lift * Math.PI) * 0.25;
-    pg.rotation.set(mix(env.rotation.x, k.pageR[0], S.lift), mix(env.rotation.y, k.pageR[1], S.lift), mix(env.rotation.z, k.pageR[2], S.lift));
-    pg.scale.setScalar(mix(env.scale.x * 0.98, k.pageS, S.lift));
 
     hand.az += (hand.taz - hand.az) * 0.09; hand.el += (hand.tel - hand.el) * 0.09;
     if (!hand.down) { hand.taz *= 0.992; hand.tel *= 0.992; } // it drifts back to its best side
@@ -204,7 +173,10 @@ async function start() {
     camera.position.copy(eye); camera.lookAt(aim); camera.updateMatrixWorld();
     if (live > BEATS.dive) fly(live, r);
     look(live);
-    // The words always face her, just under the heart.
+    // The words always face her: beside the bouquet, or at its foot on a phone; and later just under the heart.
+    note.U.uPen.value = S.note; note.U.uFade.value = 1 - S.hush; note.U.uPulse.value = 0.5 + 0.5 * Math.sin(live * 1.3);
+    A.setFromMatrixColumn(camera.matrixWorld, 0); B.setFromMatrixColumn(camera.matrixWorld, 1);
+    note.mesh.position.copy(aim).addScaledVector(A, wide ? 2.62 : 0).addScaledVector(B, wide ? 0.3 : -2.5); note.mesh.quaternion.copy(camera.quaternion); note.mesh.scale.setScalar(wide ? 1.36 : 1.42);
     name.U.uPen.value = S.name; name.U.uFade.value = 1 - S.bye; name.U.uPulse.value = U.uPulse.value.z;
     A.setFromMatrixColumn(camera.matrixWorld, 1); B.setFromMatrixColumn(camera.matrixWorld, 2);
     name.mesh.position.set(...HC).addScaledVector(A, wide ? -1.42 : -1.6).addScaledVector(B, 1.3); name.mesh.quaternion.copy(camera.quaternion); name.mesh.scale.setScalar(wide ? 0.58 : 0.66);
@@ -264,12 +236,12 @@ async function start() {
     renderer.clear(); renderer.render(roomScene, full);
     // First the reflection: the same world, upside down, under a dark polish.
     if (floored) {
-    const v = vision.root.visible; vision.root.visible = eyes.mesh.visible = false; floorU.uGone.value = S.bye;
-    root.scale.y = -1; U.uMirror.value = 1; U.uEye.value.copy(eye).setY(-eye.y); post.root.visible &&= wide; post.letter.visible &&= S.lift < 0.02; name.mesh.visible = false;
+    const v = vision.root.visible; vision.root.visible = eyes.mesh.visible = false; floorU.uGone.value = Math.max(S.bye, wide ? 0 : cam.aside * 0.8); // (on a phone the words lie where the reflection was)
+    root.scale.y = -1; U.uMirror.value = 1; U.uEye.value.copy(eye).setY(-eye.y); name.mesh.visible = note.mesh.visible = false;
     renderer.render(scene, camera);
     renderer.render(floorScene, camera); renderer.clearDepth(); vision.root.visible = v; eyes.mesh.visible = v && S.eyes > 0;
     }
-    root.scale.y = 1; U.uMirror.value = 0; U.uEye.value.copy(eye); post.root.visible = S.arrive > 0; post.letter.visible = S.flap > 0.4; name.mesh.visible = S.name > 0 && S.bye < 1;
+    root.scale.y = 1; U.uMirror.value = 0; U.uEye.value.copy(eye); note.mesh.visible = S.note > 0 && S.hush < 1; name.mesh.visible = S.name > 0 && S.bye < 1;
     renderer.render(scene, camera);
     if (S.dark > 0) ending();
   }
@@ -280,7 +252,7 @@ async function start() {
     window.__show(Number(params.get('t'))); addEventListener('resize', () => window.__show(tl.time()));
   } else {
     // Rehearse once, unseen, so nothing has to load or compile when its moment comes.
-    for (const t of [L + 6, K + 4, HEART, D + 3, EYE, 110, END - 0.01, 0]) { tl.seek(t, true); pose(t || -LEAD); draw(); }
+    for (const t of [L + 4, K + 4, HEART, D + 3, EYE, EYE + 7, END - 0.01, 0]) { tl.seek(t, true); pose(t || -LEAD); draw(); }
     let time = -LEAD, then = 0, slow = 0, seen = 0, playing = false;
     const sound = createSound({ song: SONG, beats: BEATS, lead: LEAD, end: END }), open = document.getElementById('open'), again = document.getElementById('again');
     const begin = () => { time = -LEAD; playing = true; hand.taz = hand.tel = 0; document.getElementById('said').textContent = ''; sound.open(); for (const b of [open, again]) { b.classList.remove('on'); b.tabIndex = -1; b.blur(); } };
