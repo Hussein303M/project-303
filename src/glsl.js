@@ -110,7 +110,7 @@ export const LIGHT = /* glsl */ `
 uniform highp sampler2D tShadow;
 uniform mat4 uShadow;
 uniform vec3 uEye;
-uniform float uMirror, uShade, uGather, uHeart, uWake;
+uniform float uMirror, uShade, uGather, uHeart, uWake, uGold;
 uniform vec3 uPulse;
 const vec3 KEY = vec3(-.42, .5, .757);
 float shade(vec3 P, vec3 N) {
@@ -142,6 +142,13 @@ vec3 lit(vec3 P, vec3 N, vec3 base, float ao, float thin) {
   if (uMirror > .5) c *= mix(1., .55, smoothstep(0., 4.6, P.y));
   return c;
 }
+// Light on the bouquet, in the heart's manner: dark at the root, burning toward the tip, sinking into shadow on the right.
+// When the bouquet is finished one wave of light climbs through it.
+vec3 jewel(vec3 c, vec3 P, vec3 base, float tip) {
+  float side = smoothstep(2.1, -1.1, P.x + P.z * -.35), front = uGold * 4.6 - (P.y - .4) + .1 * sin(P.x * 6. + P.z * 5.);
+  float spark = exp(-abs(front) * 4.) * step(.001, uGold) * step(uGold, .999);
+  return (c * (.03 + .46 * tip * tip * tip) + base * tip * tip * .07) * mix(.34, 1.1, side) + (base * 1.3 + vec3(.40, .10, .02)) * spark * tip * .6;
+}
 // Light on the heart. It hangs almost dark at first; then a wave of light runs down it, and after that every beat warms it a little.
 vec3 heartLight(vec3 c, vec3 P, vec3 N, vec3 base, float tip, float on) {
   float y = (P.y - ${f(HC[1])}) / ${f(HS)};
@@ -150,5 +157,5 @@ vec3 heartLight(vec3 c, vec3 P, vec3 N, vec3 base, float tip, float on) {
   float side = smoothstep(1., -.75, (P.x + P.z * -.35) / ${f(HS)}); // lit from the left, sinking into shadow on the right
   vec3 full = (c * (.16 + .62 * tip * tip) + base * tip * (.10 + .30 * uPulse.z)) * mix(.42, 1.08, side);
   vec3 h = mix(dark, full, awake) + (base * 1.6 + vec3(.5, .10, .02)) * spark * tip * .8;
-  return mix(c, h, on * on);
+  return mix(jewel(c, P, base, tip), h, on * on);
 }`;

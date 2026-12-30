@@ -2,6 +2,7 @@
 
 A 3D bouquet grown from light. Gold and blush dust drifts out of the dark, settles
 into petals, and blooms one flower at a time into a hand-tied bouquet. Then a letter arrives.
+Its colours (`C` in `src/plants.js`) are the heart's and the eye's; the git tag `pastel-bouquet` keeps the pink and white one.
 
 ```
 npm install

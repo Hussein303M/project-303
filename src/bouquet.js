@@ -29,7 +29,7 @@ export function createBouquet({ renderer, motes: moteCount, light }) {
   const U = {
     uT: { value: 0 }, uGather: { value: 0 }, uWind: { value: 1 }, tPlant: { value: plantTex }, tPetal: { value: petalTex }, tDust: { value: dustTexture(aniso) },
     tShadow: { value: null }, uShadow: { value: new THREE.Matrix4() }, uEye: { value: new THREE.Vector3() }, uMirror: { value: 0 }, uShade: { value: 1 },
-    uPx: { value: 1000 }, uHeart: { value: 0 }, uStrip: { value: 0 }, uCore: { value: 0 }, uAura: { value: 0 }, uWake: { value: 0 }, uHole: { value: 0 }, uPulse: { value: new THREE.Vector3() },
+    uPx: { value: 1000 }, uHeart: { value: 0 }, uStrip: { value: 0 }, uCore: { value: 0 }, uAura: { value: 0 }, uWake: { value: 0 }, uHole: { value: 0 }, uGold: { value: 0 }, uPulse: { value: new THREE.Vector3() },
   };
   const group = new THREE.Group(), casters = [];
   const instanced = (base, n, attrs) => {
@@ -77,29 +77,35 @@ export function createBouquet({ renderer, motes: moteCount, light }) {
       vT = vec4(u * p.b.y + p.a.w * 7., v * p.b.x + p.a.w * 13., p.a.w, p.glow); // where this petal sits in the dust
       // folded-in petals sit in each other's shade
       float inner = p.c1.w > .5 ? 1. : mix(.5, 1., smoothstep(0., .5, p.a.z + open * .25));
-      vK = vec4(w, p.c1.w, p.c0.w, inner);
+      vK = vec4(w, p.c1.w, smoothstep(.03, .08, p.s.y) * (1. - q.tint.a), inner); // z: how feathered its edge is
       gl_Position = projectionMatrix * modelViewMatrix * vec4(P, 1.);
     }`, /* glsl */ `
     uniform sampler2D tDust;
     varying vec3 vP, vN, vC0, vC1; varying vec2 vUv; varying vec4 vK, vT, vH;
     void main() {
       float leaf = step(.5, vK.y), au = abs(vUv.x);
+      // frilled petals end in torn threads of light, like the heart's blooms and the iris
+      float rag = 1. - vK.z * (.035 + .035 * sin(vUv.x * 15. + vT.z * 40.) + .035 * sin(vUv.x * 37. + vT.z * 90.));
+      if (vUv.y > rag) discard;
       float cloud = texture2D(tDust, vT.xy * 1.6).r, dust = texture2D(tDust, vT.xy * 1.15).g;
       // The petal condenses out of the glowing dust that settles on it, grain by grain.
       float come = vK.x * 1.55 - .3 - (cloud * .62 + dust * .28) - vUv.y * .25;
       if (come < 0.) discard;
-      float rim = max(smoothstep(.8, 1., au), smoothstep(.86, 1., vUv.y));
+      float rim = max(smoothstep(.8, 1., au), smoothstep(rag - .13, rag, vUv.y));
       vec3 base = mix(vC0, vC1, smoothstep(.05, .72, vUv.y));
       base = mix(base, vC0 * .8, leaf * smoothstep(.07, .0, au) * .5);
       float fibre = texture2D(tDust, vec2(vUv.x * .42 + vT.z, vUv.y * .05 + vT.z * 3.)).r; // silky grain, running root to tip
       fibre = mix(fibre, texture2D(tDust, vec2(vUv.x * 2.3 + vT.z * 5., vUv.y * .16)).r, .5);
       base = mix(base * (.40 + .52 * base), base * 1.12, clamp(.42 + (fibre - .5) * 2.4, 0., 1.));
-      base = mix(base, min(vec3(1.), base * 1.25 + .06), rim * .5 * (1. - leaf)); // pale edges
+      base = mix(base, min(vec3(1.), base * 1.9 + vec3(.05, .012, .006)), rim * rim * .8 * (1. - leaf)); // edges that catch fire
+      float fine = vUv.x * 104. + sin(vUv.y * 4. + vT.z * 9.) * 2.6, seen = 1. - smoothstep(.6, 2.2, fwidth(fine));
+      base *= 1. + (1. - leaf) * seen * smoothstep(.15, .8, vUv.y) * (.75 * pow(.5 + .5 * sin(fine), 3.) - .28); // drawn in fine bright threads
       base *= 1. - .075 * (1. - leaf) * (.5 + .5 * sin(vUv.x * 34. + sin(vUv.y * 5.) * 1.5)) * (1. - rim); // fine veins
       float ao = mix(.38, 1., smoothstep(0., .5, vUv.y)) * vK.w;
       if (vT.w > .5) { base = vC1 * mix(.35, 1.25, vUv.y); ao = mix(.12, 1., smoothstep(.1, .8, vUv.y)); } // feathery: dark at the root, bright at the tip
       vec3 c = lit(vP, normalize(vN), base, ao, mix(.9, .45, leaf));
-      if (vH.w > 0.) c = heartLight(c, vP, normalize(vH.xyz), base, vT.w > .5 ? vUv.y : .35 + .65 * vUv.y, vH.w);
+      c = heartLight(c, vP, normalize(vH.xyz), base, vT.w > .5 ? vUv.y : mix(mix(.12, 1., smoothstep(0., .95, vUv.y)) * mix(1., .7, leaf), .35 + .65 * vUv.y, vH.w), vH.w);
+      if (vT.w > .2 && vT.w < .5) c += vec3(1., .42, .09) * (.12 + 1.1 * smoothstep(.55, .95, vUv.y)) * vUv.y * (1. - vH.w); // stamens, lit at the tip like her lashes
       // still alight where it is newest, cooling into a real petal
       float ember = exp(-come * 7.) * (1. - smoothstep(1., 1.2, vK.x)) * (vT.w > .5 ? .25 : 1.);
       c += mix(vec3(1., .62, .30), vec3(1., .46, .52), cloud) * ember * (.2 + .8 * dust) * (uMirror > .5 ? .35 : .8);
@@ -144,7 +150,7 @@ export function createBouquet({ renderer, motes: moteCount, light }) {
       float grain = texture2D(tDust, vec2(vUv.x * 2., vUv.y * .9)).g, fibre = texture2D(tDust, vec2(vUv.x, vUv.y * .06)).r;
       float come = vW * 1.3 - grain * .5;
       if (come < 0.) discard;
-      vec3 c = lit(vP, normalize(vN), vC * (.62 + fibre * .55), .95, .1);
+      vec3 c = lit(vP, normalize(vN), vC * (.62 + fibre * .55), .95, .1) * .62;
       c += vec3(1., .66, .34) * exp(-come * 6.) * (1. - smoothstep(.8, 1., vW)) * (uMirror > .5 ? .2 : .5);
       gl_FragColor = vec4(c, 1.);
       #include <tonemapping_fragment>
@@ -175,7 +181,7 @@ export function createBouquet({ renderer, motes: moteCount, light }) {
     }`, /* glsl */ `
     varying vec3 vP, vN; varying float vTip; varying vec4 vH;
     void main() {
-      vec3 base = mix(vec3(.62, .60, .40), vec3(.93, .90, .84), smoothstep(.1, .7, vTip));
+      vec3 base = mix(vec3(.55, .22, .04), vec3(.46, .42, .80), smoothstep(.1, .7, vTip));
       base = mix(base, vH.rgb, vH.a);
       gl_FragColor = vec4(heartLight(lit(vP, normalize(vN), base, 1., .6), vP, normalize(vN), base, .8, vH.a), 1.);
       #include <tonemapping_fragment>
@@ -291,8 +297,10 @@ export function createBouquet({ renderer, motes: moteCount, light }) {
       Plant q = getPlant(${HERO.toFixed(1)}); v = position.xy;
       float done = q.t0 + q.knit;
       vG = smoothstep(q.t0 - .6, q.t0 + q.knit * .7, uT) * (1. - smoothstep(done - .4, done + 3.4, uT)) * (.92 + .08 * sin(uT * 1.7));
+      float bunch = smoothstep(0., 1., uGather) * (1. - smoothstep(0., .3, uHeart)); // and it stays, wider, behind the finished bouquet
+      vG = max(vG, bunch * (.78 + .08 * sin(uT * 1.3)));
       bool heart = uAura > 0.; if (heart) vG = uAura * (1. + .9 * uPulse.z);
-      vec4 m = modelViewMatrix * vec4(heart ? HC : q.p + q.dir * .28, 1.); m.xy += position.xy * (heart ? 3.3 : 1.75); m.z -= heart ? 1.6 : .5;
+      vec4 m = modelViewMatrix * vec4(heart ? HC : mix(q.p + q.dir * .28, HC + vec3(0., .1, 0.), bunch), 1.); m.xy += position.xy * (heart ? 3.3 : mix(1.75, 3.7, bunch)); m.z -= heart ? 1.6 : mix(.5, 1.6, bunch);
       gl_Position = vG > 0. ? projectionMatrix * m : vec4(2., 2., 2., 1.);
     }`, fragmentShader: /* glsl */ `
     precision highp float;
@@ -304,7 +312,7 @@ export function createBouquet({ renderer, motes: moteCount, light }) {
         vec3 g = vec3(.05, .005, .011) * exp(-d * d * 4.) * smoothstep(.4, 3.2, uWake) * vG;
         gl_FragColor = vec4(max(vec3(0.), g * f * 1.5 * (uMirror > .5 ? .5 : 1.) + (n - .5) / 220. * f), 1.);
       } else
-      gl_FragColor = vec4(max(vec3(0.), (vec3(.045, .020, .014) * exp(-d * d * 9.) + vec3(.014, .0055, .0065) * f) * f * vG * (uMirror > .5 ? .5 : 1.) + (n - .5) / 220. * f), 1.);
+      gl_FragColor = vec4(max(vec3(0.), (vec3(.050, .006, .010) * exp(-d * d * 7.) + vec3(.012, .002, .005) * f) * f * vG * (uMirror > .5 ? .5 : 1.) + (n - .5) / 220. * f), 1.);
       #include <colorspace_fragment>
     }` }));
   aura.frustumCulled = false; aura.renderOrder = -1; group.add(aura);
@@ -331,7 +339,7 @@ export function createBouquet({ renderer, motes: moteCount, light }) {
   function moment(S) {
     const on = S.t > BEATS.heart, small = S.heart >= 1, show = (list, yes) => list.forEach((m) => (m.visible = yes));
     show(near, !small && S.t > 0.5); motes.visible = (S.t > 0 && S.t < 32) || (on && S.t < 72); show(far, small); show(extra, on); core.visible = S.core > 0; cords.visible = S.wake > 0;
-    U.uHeart.value = S.heart; U.uStrip.value = S.strip; U.uCore.value = S.core; U.uAura.value = S.aura; U.uWake.value = S.wake; U.uHole.value = S.hole;
+    U.uHeart.value = S.heart; U.uStrip.value = S.strip; U.uCore.value = S.core; U.uAura.value = S.aura; U.uWake.value = S.wake; U.uHole.value = S.hole; U.uGold.value = S.gold;
   }
   return { group, U, shadows, moment };
 }

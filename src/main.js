@@ -39,10 +39,10 @@ async function start() {
   // A near-black room with a breath of rose light, and a floor polished like a mirror.
   const full = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), roomScene = new THREE.Scene(), lampU = { uAsp: { value: 1 }, uGlow: { value: 0 }, uDark: { value: 0 } }, floorU = { uGone: { value: 0 } };
   roomScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: lampU, depthTest: false, depthWrite: false, vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=vec4(position.xy,0.,1.); }',
-    fragmentShader: 'varying vec2 v; uniform float uDark; uniform float uAsp,uGlow; void main(){ vec2 p=(v-vec2(0.,.12))*vec2(min(uAsp,1.4),1.); float d=exp(-dot(p,p)*1.7); float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); gl_FragColor=vec4(mix(vec3(.016,.012,.018),vec3(.105,.062,.076),d*uGlow)+(n-.5)/200.,1.); gl_FragColor.rgb*=1.-uDark; }' })));
+    fragmentShader: 'varying vec2 v; uniform float uDark; uniform float uAsp,uGlow; void main(){ vec2 p=(v-vec2(0.,.12))*vec2(min(uAsp,1.4),1.); float d=exp(-dot(p,p)*1.7); float n=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453); gl_FragColor=vec4(mix(vec3(.016,.012,.018),vec3(.215,.030,.072),d*d*uGlow)+(n-.5)/200.,1.); gl_FragColor.rgb*=1.-uDark; }' })));
   const floorScene = new THREE.Scene(), floor = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.ShaderMaterial({ uniforms: floorU, transparent: true, depthTest: false, depthWrite: false,
     vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: 'varying vec3 p; uniform float uGone; void main(){ float d=length(p.xy); gl_FragColor=vec4(mix(vec3(.018,.012,.016)+vec3(.05,.03,.034)*exp(-d*d*.16),vec3(.016,.012,.018),uGone), mix(mix(.6,.0,smoothstep(7.,24.,d)),1.,uGone)); }' }));
+    fragmentShader: 'varying vec3 p; uniform float uGone; void main(){ float d=length(p.xy); gl_FragColor=vec4(mix(vec3(.018,.012,.016)+vec3(.05,.014,.022)*exp(-d*d*.16),vec3(.016,.012,.018),uGone), mix(mix(.6,.0,smoothstep(7.,24.,d)),1.,uGone)); }' }));
   floor.rotation.x = -Math.PI / 2; floorScene.add(floor);
 
   // ---------------------------------------------------------------- the film
@@ -95,7 +95,7 @@ async function start() {
   tl.to(S, { heart: 1, duration: 7, ease: 'none' }, K);
   tl.to(S, { core: 1, duration: 5.2, ease: 'none' }, K + 2.6);
   tl.to(S, { fall: 0, duration: 4 }, K);
-  tl.to(S, { glow: 0.45, duration: 6 }, K);
+  tl.to(S, { glow: 0.22, duration: 6 }, K);
   tl.to(S, { aura: 1, duration: 5 }, K + 2.6);
   // It hangs dark for a moment; then light runs down it, and it lives.
   tl.to(S, { wake: 3.7, duration: 3.8, ease: 'power1.inOut' }, BEATS.wake);

@@ -15,10 +15,10 @@ const tint = (c, k) => c.map((v) => v * k);
 const blend = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
 
 const C = {
-  blush: col('#f4b9c0'), blushDeep: col('#dc7f92'), blushPale: col('#fde2de'),
-  dusty: col('#e59aa6'), dustyPale: col('#f8ccd0'),
-  ivory: col('#fffaf1'), ivoryWarm: col('#f3e4cd'), champagne: col('#ecd3b0'),
-  lime: col('#c3c98d'), green: col('#6f8a70'), greenDark: col('#3f5a48'), sage: col('#9fb5a2'), sageDark: col('#5f7d70'), gold: col('#efd28c'),
+  // the heart's and the eye's own colours: blood red, violet, a cold pale lilac, old gold
+  wine: col('#4a0410'), red: col('#b00a18'), hot: col('#de1a1c'), coral: col('#d02a22'),
+  plum: col('#3d1f6b'), violet: col('#7c3aa6'), lilac: col('#a779d6'), pale: col('#c3bfe6'), ice: col('#8c88cc'),
+  gold: col('#ffb040'), amber: col('#b8741c'), green: col('#3f5238'), greenDark: col('#1f2f26'), olive: col('#6b4f17'), bronze: col('#b5842c'),
 };
 
 export const HERO = 0;
@@ -91,19 +91,19 @@ plants.forEach((p, i) => {
 // start and dur: when it lets go and how long it takes, as shares of the bloom.
 // twist: how far it unwinds round the axis. notch: how deeply its edge is cut.
 export const petals = [];
-const petal = (f, o) => petals.push({ f: f.id, phi: 0, L: 1, len: 0.5, wid: 0.2, r0: 0.02, y0: 0, thC: 20, kC: -50, thO: 60, kO: -20, tip: 4, ruf: 0.02, cup: 0.6, min: 0.7, c0: C.blushDeep, c1: C.blush, fill: 1, leaf: 0, off: [0, 0, 0], notch: 0, twist: 0, seed: rnd(), ...o });
+const petal = (f, o) => petals.push({ f: f.id, phi: 0, L: 1, len: 0.5, wid: 0.2, r0: 0.02, y0: 0, thC: 20, kC: -50, thO: 60, kO: -20, tip: 4, ruf: 0.02, cup: 0.6, min: 0.7, c0: C.wine, c1: C.red, fill: 1, leaf: 0, off: [0, 0, 0], notch: 0, twist: 0, seed: rnd(), ...o });
 
 // Peony: a bowl of broad guard petals round a loose, frilled, unruly heart, with gold
 // stamens showing. The guards drop first; then the heart puffs up from the outside in.
 function peony(f) {
   const hero = f.id === HERO, warm = R(0, 1), fill = hero ? 0.92 : 1;
-  const c0 = () => blend(C.dusty, C.blush, 0.45 + warm * 0.25 + 0.3 * rnd());
+  const c0 = () => blend(C.wine, C.red, 0.1 + warm * 0.2 + 0.3 * rnd());
   for (let i = 0; i < 13; i++) {
     const row = i < 7 ? 1 : 0;
     petal(f, {
       phi: (i * 6.2832) / (row ? 7 : 6) + (row ? 0 : 0.45) + R(-0.12, 0.12), L: 0.86 + row * 0.14, len: (row ? 0.76 : 0.68) * R(0.94, 1.06), wid: (row ? 0.45 : 0.4) * R(0.92, 1.08),
       r0: 0.07, thC: 49, kC: -98, thO: (row ? 90 : 80) + R(-6, 6), kO: -(row ? 62 : 68) + R(-9, 9), tip: hero ? R(3.2, 4.8) : R(5, 8), ruf: 0.05, notch: R(0.02, 0.07), cup: 0.62, min: 0.68,
-      c0: c0(), c1: blend(C.blush, C.blushPale, R(0.3, 0.6)), fill, start: (row ? 0 : 0.1) + rnd() * 0.08, dur: 0.42,
+      c0: c0(), c1: blend(C.red, C.hot, R(-0.2, 0.3)), fill, start: (row ? 0 : 0.1) + rnd() * 0.08, dur: 0.42,
     });
   }
   const n = hero ? 66 : 54;
@@ -112,23 +112,23 @@ function peony(f) {
     petal(f, {
       phi: i * GOLD + R(-0.5, 0.5), L: L * 0.84, len: mix(0.33, 0.62, L ** 0.8) * R(0.84, 1.14), wid: mix(0.09, 0.22, L) * R(0.75, 1.3), r0: 0.05 + 0.03 * L, y0: 0.05 * (1 - L),
       thC: mix(6, 44, L), kC: -mix(24, 92, L), thO: mix(29, 73, L) + R(-15, 15) * wild, kO: -mix(22, 58, L) + R(-42, 34) * wild, tip: R(5, 9), ruf: mix(0.085, 0.055, L), notch: R(0.06, 0.17), cup: R(0.12, 0.34), min: hero ? 0.78 : 0.62,
-      c0: c0(), c1: blend(C.blush, C.blushPale, R(0.3, 1)), fill, start: 0.2 + (1 - L) * 0.36 + rnd() * 0.06, dur: 0.38,
+      c0: c0(), c1: blend(C.red, C.hot, R(0.2, 1)), fill, start: 0.2 + (1 - L) * 0.36 + rnd() * 0.06, dur: 0.38,
     });
   }
-  stamens(f, hero ? 44 : 32, 0.27, 38, 0.07, 0.024);
+  stamens(f, hero ? 60 : 36, hero ? 0.4 : 0.34, 44, 0.07, 0.02);
   calyx(f, 5, 0.26, 0.09, 105);
 }
 // Ranunculus: a low, round button of paper-thin petals in even rings, each hugging the
 // one inside it, down to a small green eye. It loosens ring by ring and never spirals.
 function ranunculus(f) {
-  const n = 62;
+  const n = 62, tone = f.id % 3 ? [C.plum, blend(C.violet, C.lilac, R(0, 0.35))] : [C.wine, blend(C.red, C.coral, R(0.2, 0.7))];
   for (let i = 0; i < n; i++) {
     const L = i / (n - 1), eye = Math.max(0, 1 - L * 5), th = mix(26, 90, L ** 0.62), k = -mix(82, 66, L), len = mix(0.13, 0.5, L ** 0.72);
     const rim = 0.02 + (len / (k * D)) * (Math.cos(th * D) - Math.cos((th + k) * D)); // how far out its edge sits
     petal(f, {
       phi: i * GOLD + R(-0.12, 0.12), L, len: len * R(0.97, 1.03), wid: 0.05 + Math.abs(rim) * 0.86, r0: 0.02, y0: 0.05 * (1 - L),
       thC: mix(8, 50, L), kC: -mix(50, 122, L), thO: th + R(-2, 2), kO: k + R(-3, 3) + 26 * Math.max(0, L - 0.86) / 0.14, tip: R(5, 7), ruf: 0.01, cup: 0.05 + Math.abs(rim) * 1.12, min: 0.74,
-      c0: blend(C.ivoryWarm, C.lime, 0.15 + eye * 0.7), c1: blend(blend(C.ivory, C.ivoryWarm, R(0, 0.3)), C.lime, eye * 0.9), start: (1 - L) * 0.62, dur: 0.38,
+      c0: blend(tone[0], C.amber, eye * 0.7), c1: blend(blend(tone[1], tone[0], R(0, 0.3)), C.gold, eye * 0.9), start: (1 - L) * 0.62, dur: 0.38,
     });
   }
   calyx(f, 5, 0.16, 0.06, 110);
@@ -142,10 +142,10 @@ function tulip(f) {
     petal(f, {
       phi: i * 2.0944 + out * 1.0472 + R(-0.08, 0.08), L: 0.3 + out * 0.7, len: 0.72 * R(0.95, 1.05), wid: 0.325, r0: 0.035 + out * 0.012, y0: 0,
       thC: 42, kC: -76, thO: 56 + open * 0.7 + out * 4, kO: -78 - open * 0.3 + out * 3, tip: R(2.2, 2.7), ruf: 0.01, cup: 0.27, min: 0.62,
-      c0: blend(C.ivory, C.dustyPale, 0.45), c1: blend(C.dustyPale, C.blushPale, pale + R(-0.1, 0.1) * pale), start: (1 - out) * 0.26 + rnd() * 0.08, dur: 0.64,
+      c0: C.plum, c1: blend(C.violet, C.lilac, pale + R(-0.1, 0.1) * pale), start: (1 - out) * 0.26 + rnd() * 0.08, dur: 0.64,
     });
   }
-  petal(f, { phi: 0, L: 0, len: 0.2, wid: 0.045, r0: 0, thC: 0, kC: 0, thO: 0, kO: 0, tip: 9, ruf: 0, cup: 0.03, min: 0.9, c0: C.lime, c1: C.lime });
+  petal(f, { phi: 0, L: 0, len: 0.2, wid: 0.045, r0: 0, thC: 0, kC: 0, thO: 0, kO: 0, tip: 9, ruf: 0, cup: 0.03, min: 0.9, c0: C.amber, c1: C.gold });
   stamens(f, 6, 0.17, 13, 0.03, 0.013);
   // its own long blade leaf
   petal(f, { phi: R(0, 6.28), len: 0.95, wid: 0.1, r0: 0.02, off: [0, -0.95, 0], thC: 4, kC: 5, thO: 16, kO: 46, tip: 1.7, cup: 0.12, min: 0, c0: C.greenDark, c1: C.green, leaf: 1 });
@@ -157,18 +157,18 @@ function lisianthus(f) {
     petal(f, {
       phi: (m * 6.2832) / count + row * 0.5 + R(-0.1, 0.1), L: row ? 1 : 0.4, len: (row ? 0.5 : 0.41) * R(0.94, 1.06), wid: row ? 0.27 : 0.21, r0: 0.03, y0: 0,
       thC: row ? 17 : 9, kC: row ? -36 : -18, thO: (row ? 50 : 34) + R(-4, 4), kO: (row ? 22 : 4) + R(-10, 10), tip: R(8, 11), ruf: 0.085, cup: row ? 0.38 : 0.24, min: 0.6, twist: 2.4,
-      c0: blend(C.ivoryWarm, C.lime, 0.6), c1: blend(C.ivory, C.champagne, R(0, 0.12)), start: (1 - row) * 0.2 + rnd() * 0.06, dur: 0.72,
+      c0: C.plum, c1: blend(C.pale, C.ice, R(0.35, 1)), start: (1 - row) * 0.2 + rnd() * 0.06, dur: 0.72,
     });
   }
-  for (const phi of [0, 3.14]) petal(f, { phi, L: 0.9, len: 0.13, wid: 0.034, r0: 0.004, thC: 0, kC: 0, thO: 2, kO: 34, tip: 9, ruf: 0, cup: 0.03, min: 0.6, c0: C.lime, c1: C.lime });
-  stamens(f, 5, 0.1, 30, 0.02, 0.011);
+  for (const phi of [0, 3.14]) petal(f, { phi, L: 0.9, len: 0.13, wid: 0.034, r0: 0.004, thC: 0, kC: 0, thO: 2, kO: 34, tip: 9, ruf: 0, cup: 0.03, min: 0.6, c0: C.amber, c1: C.gold });
+  stamens(f, 12, 0.24, 34, 0.03, 0.014);
   calyx(f, 5, 0.2, 0.035, 60);
 }
 // Fine filaments with gold tips.
 function stamens(f, n, len, spread, r0, wid = 0.017) {
   for (let i = 0; i < n; i++) {
     const k = Math.sqrt((i + 0.5) / n);
-    petal(f, { phi: i * GOLD, L: 0.9, len: len * R(0.82, 1.1), wid, r0: r0 * k, thC: 3 * k, kC: 0, thO: spread * k + R(-3, 3), kO: R(-6, 14), tip: 12, ruf: 0, cup: 0.02, min: 0.7, c0: C.champagne, c1: C.gold, start: 0.45, dur: 0.45, leaf: 0 });
+    petal(f, { phi: i * GOLD, L: 0.9, len: len * R(0.82, 1.1), wid, r0: r0 * k, thC: 3 * k, kC: 0, thO: spread * k + R(-3, 3), kO: R(-6, 14), tip: 12, ruf: 0, cup: 0.02, min: 0.7, c0: C.amber, c1: C.gold, start: 0.45, dur: 0.45, leaf: 0, glow: 0.3 });
   }
 }
 function calyx(f, n, len, wid, open) {
@@ -183,11 +183,11 @@ const at = (a, b, bend, t) => [mix(a[0], b[0], t) + bend[0] * 4 * t * (1 - t), m
 
 function eucalyptus(f) {
   const a = [0, -0.55, 0], b = [R(-0.12, 0.12), 0.55, R(-0.12, 0.12)], bend = [R(-0.1, 0.1), 0, R(-0.1, 0.1)];
-  twig(f, a, b, bend, 0.014, C.sageDark);
+  twig(f, a, b, bend, 0.014, C.olive);
   const n = 9;
   for (let i = 0; i < n; i++) for (const side of [0, 1]) {
     const t = (i + 0.6) / n, size = mix(0.3, 0.13, t) * R(0.88, 1.12);
-    petal(f, { phi: (i % 2) * 1.57 + side * 3.14 + R(-0.3, 0.3), L: 1 - t, len: size, wid: size * 0.47, r0: 0.012, off: at(a, b, bend, t), thC: 10, kC: 0, thO: mix(80, 38, t) + R(-14, 14), kO: R(-14, 26), tip: R(2.5, 3.4), ruf: 0.012, cup: 0.4, min: 0, c0: C.sageDark, c1: blend(C.sage, C.green, R(0, 0.6)), leaf: 1 });
+    petal(f, { phi: (i % 2) * 1.57 + side * 3.14 + R(-0.3, 0.3), L: 1 - t, len: size, wid: size * 0.47, r0: 0.012, off: at(a, b, bend, t), thC: 10, kC: 0, thO: mix(80, 38, t) + R(-14, 14), kO: R(-14, 26), tip: R(2.5, 3.4), ruf: 0.012, cup: 0.4, min: 0, c0: C.olive, c1: blend(C.bronze, C.olive, R(0, 0.7)), leaf: 1 });
   }
 }
 function gyp(f) {

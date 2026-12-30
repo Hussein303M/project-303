@@ -26,7 +26,7 @@ export function createAir(px, count) {
   const fall = new THREE.InstancedMesh(pg, new THREE.MeshStandardMaterial({ color: '#fff', roughness: 0.75, side: THREE.DoubleSide, envMapIntensity: 0.7 }), m);
   fall.instanceMatrix.setUsage(THREE.DynamicDrawUsage); // rewritten every frame
   fall.frustumCulled = false; group.add(fall);
-  const drops = Array.from({ length: m }, (_, i) => { const a = Math.random() * 6.283, r = 0.7 + 2.6 * Math.random(); fall.setColorAt(i, new THREE.Color(['#f0aeb8', '#f7cdcf', '#fbf0e0', '#e898a6', '#f3dcc0'][i % 5])); return { x: Math.cos(a) * r, z: Math.sin(a) * r, v: 0.32 + 0.4 * Math.random(), s: 0.1 + 0.13 * Math.random(), o: Math.random() * 6.4, p: Math.random() * 6.283, w: 0.6 + Math.random() }; });
+  const drops = Array.from({ length: m }, (_, i) => { const a = Math.random() * 6.283, r = 0.7 + 2.6 * Math.random(); fall.setColorAt(i, new THREE.Color(['#c40d14', '#e8281c', '#7c3aa6', '#8a0a18', '#b3aee0'][i % 5])); return { x: Math.cos(a) * r, z: Math.sin(a) * r, v: 0.32 + 0.4 * Math.random(), s: 0.1 + 0.13 * Math.random(), o: Math.random() * 6.4, p: Math.random() * 6.283, w: 0.6 + Math.random() }; });
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
   return {
     group,

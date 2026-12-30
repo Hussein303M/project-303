@@ -1,4 +1,4 @@
-// Champagne satin: four turns around the stems, then tails, then a bow.
+// Old-gold satin: four turns around the stems, then tails, then a bow.
 import * as THREE from 'three';
 import { BIND } from './plants.js';
 
@@ -23,7 +23,7 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
 export function createRibbon() {
   const group = new THREE.Group();
-  const satin = new THREE.MeshPhysicalMaterial({ color: '#e6c8a0', roughness: 0.24, metalness: 0.3, sheen: 1, sheenColor: new THREE.Color('#fff0d8'), sheenRoughness: 0.35, side: THREE.DoubleSide, envMapIntensity: 1.5 });
+  const satin = new THREE.MeshPhysicalMaterial({ color: '#94591a', roughness: 0.28, metalness: 0.7, sheen: 1, sheenColor: new THREE.Color('#ffb861'), sheenRoughness: 0.35, side: THREE.DoubleSide, envMapIntensity: 1.5 });
   const mesh = (g, parent = group) => { const m = new THREE.Mesh(g, satin); parent.add(m); return m; };
   const turns = 4.25, coil = mesh(strip((t) => { const a = Math.PI / 2 - t * turns * Math.PI * 2, r = 0.262 + t * 0.012; return V(Math.cos(a) * r, BIND + 0.15 - t * 0.3 + Math.sin(a * 1.3) * 0.012, Math.sin(a) * r); }, () => V(0, 1, 0.0), () => 0.16, 260, 6, 0.006));
   const knotAt = V(0, BIND, 0.3), bow = new THREE.Group(); bow.position.copy(knotAt); group.add(bow);

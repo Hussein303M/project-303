@@ -74,7 +74,7 @@ export function createLetter() {
   const bump = paperBump(), root = new THREE.Group(), envelope = new THREE.Group(), letter = new THREE.Group();
   root.add(envelope, letter);
   const paper = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.86, bumpMap: bump, bumpScale: 1.6, side: THREE.DoubleSide, envMapIntensity: 0.45, ...extra });
-  const cream = paper('#e9d8c0'), creamLight = paper('#f1e3cf'), blush = paper('#d6a5a3');
+  const cream = paper('#e9d8c0'), creamLight = paper('#f1e3cf'), blush = paper('#8e0f1c');
   const shape = (pts, soft = 0.05) => { // polygon with gently rounded corners
     const s = new THREE.Shape(), n = pts.length, v = pts.map((p) => new THREE.Vector2(...p));
     v.forEach((p, i) => { const a = v[(i + n - 1) % n], b = v[(i + 1) % n], A = p.clone().add(a.clone().sub(p).setLength(soft)), B = p.clone().add(b.clone().sub(p).setLength(soft)); i ? s.lineTo(A.x, A.y) : s.moveTo(A.x, A.y); s.quadraticCurveTo(p.x, p.y, B.x, B.y); });
@@ -91,9 +91,9 @@ export function createLetter() {
   const crease = add(new THREE.BoxGeometry(EW - 0.05, 0.05, 0.012), cream, -0.03); crease.position.y = y - 0.002;
   const outer = add(shape([[-x, 0], [0, -y - 0.16], [x, 0]], 0.06), creamLight, 0.043, flap);
   add(shape([[-x + 0.05, -0.012], [0, -y - 0.1], [x - 0.05, -0.012]], 0.06), blush, 0.037, flap);
-  // a champagne wax seal pressed with a little flower
+  // a red wax seal pressed with a little flower
   const seal = new THREE.Group(); seal.position.set(0, -y - 0.04, 0.056); flap.add(seal);
-  const wax = new THREE.MeshPhysicalMaterial({ color: '#c79a62', roughness: 0.38, metalness: 0.25, clearcoat: 0.5, clearcoatRoughness: 0.4 });
+  const wax = new THREE.MeshPhysicalMaterial({ color: '#9c0b16', roughness: 0.34, metalness: 0.1, clearcoat: 0.5, clearcoatRoughness: 0.4 });
   const blob = new THREE.Shape(); for (let i = 0; i <= 60; i++) { const a = (i / 60) * 6.2832, r = 0.118 + 0.008 * Math.sin(a * 3 + 1) + 0.005 * Math.sin(a * 7); blob[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
   seal.add(new THREE.Mesh(new THREE.ExtrudeGeometry(blob, { depth: 0.012, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 4, curveSegments: 40 }), wax));
   for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.026, 12, 8), wax); p.scale.set(0.75, 1.25, 0.35); const a = i * 1.047; p.position.set(Math.sin(a) * 0.04, Math.cos(a) * 0.04, 0.024); p.rotation.z = -a; seal.add(p); }
