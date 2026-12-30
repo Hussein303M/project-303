@@ -1,0 +1,20 @@
+// Checks the letter: it follows the writing, lets her scroll, and offers the replay.  node tests/letter.mjs [iphone]
+import { chromium, webkit, devices } from 'playwright';
+import { preview } from 'vite';
+const server = await preview({ preview: { port: 4700 + Math.floor(Math.random() * 90) } }), url = server.resolvedUrls.local[0], phone = process.argv[2] === 'iphone';
+const b = await (phone ? webkit.launch() : chromium.launch({ args: ['--use-angle=d3d11', '--ignore-gpu-blocklist', '--enable-gpu'] })), p = await (await b.newContext(phone ? devices['iPhone 14'] : { viewport: { width: 1440, height: 900 } })).newPage(), log = [];
+p.on('pageerror', (e) => log.push(e.message));
+await p.addInitScript(() => { let n = 0, t = 0; (function f(x) { n++; window.__fps = () => Math.round((n * 1000) / (performance.now() - t)); requestAnimationFrame(f); })(0); });
+const at = () => p.evaluate(() => { const l = document.getElementById('letter'), on = [...l.querySelectorAll('span.on, #letter span.new')], r = on.at(-1)?.getBoundingClientRect(); return { time: +window.__time.toFixed(1), words: on.length, scroll: Math.round(l.scrollTop), penAt: r && +(r.top / innerHeight).toFixed(2) }; });
+const until = (t) => p.waitForFunction((t) => window.__time > (t || window.__end + 0.5), t, { timeout: 70000 });
+await p.goto(`${url}?speed=3&from=100`); await p.waitForFunction(() => window.__ready); await p.click('#open');
+await until(135); console.log('writing ', await at());
+await p.evaluate(() => { const l = document.getElementById('letter'); l.dispatchEvent(new Event('wheel')); l.scrollTop = 0; });
+await until(148); console.log('she scrolled up', await at());
+await p.evaluate(() => { const l = document.getElementById('letter'), s = [...l.querySelectorAll('span.on, #letter span.new')].at(-1); l.scrollTop = s.offsetTop - l.clientHeight * 0.6; });
+await until(170); console.log('caught up', await at());
+await until(0); await p.waitForTimeout(2500); console.log('end     ', await at()); await p.screenshot({ path: `tests/shots/letter-end${phone ? '-iphone' : ''}.png` });
+await p.click('#again'); await p.waitForTimeout(500);
+console.log('fps', await p.evaluate(() => window.__fps()));
+console.log('replay  ', await at(), await p.evaluate(() => getComputedStyle(document.getElementById('letter')).visibility), log.length ? 'x ' + log : 'ok');
+await b.close(); await server.close();

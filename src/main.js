@@ -1,4 +1,5 @@
 import '@fontsource/la-belle-aurore/latin-400.css';
+import '@fontsource/amiri/arabic-400.css';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import gsap from 'gsap';
@@ -9,14 +10,16 @@ import { createName } from './name.js';
 import { HC, beat } from './heart.js';
 import { BEATS, plants } from './plants.js';
 import { createEye } from './eye.js';
+import { createLetter } from './letter.js';
 import { createSound } from './sound.js';
-import { EYES, LAST, MESSAGE, NAME, OPENING, SONG } from './words.js';
+import { EYES, MESSAGE, NAME, OPENING, SONG } from './words.js';
 
-const params = new URLSearchParams(location.search); // ?t=30 freezes a moment, ?speed=4 hurries (both for testing)
+const params = new URLSearchParams(location.search); // ?t=30 freezes a moment, ?speed=4 hurries, ?from=100 starts there (all for testing)
 const phone = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
 
 async function start() {
   await Promise.race([document.fonts.load('40px "La Belle Aurore"'), new Promise((r) => setTimeout(r, 4000))]);
+  document.fonts.load('40px "Amiri"', 'بحبك').catch(() => {}); // for the last line of the letter
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.autoClear = false;
@@ -45,10 +48,10 @@ async function start() {
   floor.rotation.x = -Math.PI / 2; floorScene.add(floor);
 
   // ---------------------------------------------------------------- the film
-  const S = { t: 0, gather: 0, wrap: 0, tail: 0, bow: 0, gold: 0, petals: 0, glow: 0.25, note: 0, hush: 0, strip: 0, heart: 0, core: 0, aura: 0, wake: 0, fall: 1, beat: 0, name: 0, bye: 0, still: 0, hole: 0, el: 90, near: 0, face: 0, iris: 0.3, blue: 0, dawn: 0, dim: 0, eyes: 0, shut: 0, dark: 0, last: 0, last2: 0 };
+  const S = { t: 0, gather: 0, wrap: 0, tail: 0, bow: 0, gold: 0, petals: 0, glow: 0.25, note: 0, hush: 0, strip: 0, heart: 0, core: 0, aura: 0, wake: 0, fall: 1, beat: 0, name: 0, bye: 0, still: 0, hole: 0, el: 90, near: 0, face: 0, iris: 0.3, blue: 0, dawn: 0, dim: 0, eyes: 0, shut: 0, dark: 0 };
   // r: distance, w: width that must fit on screen, el/az: angles in degrees, x/y/z: what we look at
   const cam = { r: 6.4, w: 2.9, az: -8, el: 3, x: 0, y: 3.55, z: 0.1, aside: 0 };
-  const HEART = 68, EYE = 94, END = 111, tl = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
+  const HEART = 68, EYE = 94, LETTER_AT = 103.4, letter = createLetter(), END = LETTER_AT + letter.length + 3, tl = gsap.timeline({ paused: true, defaults: { ease: 'sine.inOut' } });
   const go = (at, dur, to, ease) => tl.to(cam, { duration: dur, ...to, ...(ease && { ease }) }, at);
   tl.to(S, { t: END, duration: END, ease: 'none' }, 0);
   tl.to(S, { glow: 0.6, duration: 9 }, 1);
@@ -112,12 +115,9 @@ async function start() {
   tl.to(S, { face: 1, dim: 1, duration: 4 }, BEATS.rise + 3.6);
   tl.to(S, { eyes: 1.16, duration: 3.4, ease: 'none' }, BEATS.eyes);
   tl.call(() => { document.getElementById('said').textContent = EYES; }, null, BEATS.eyes + 3);
-  // It looks at her a while longer, then closes, slowly, and there are only the last words.
+  // It looks at her a while longer, then closes, slowly, and there is only the letter.
   tl.to(S, { shut: 1, duration: 2.6, ease: 'sine.inOut' }, 97.6);
   tl.to(S, { dark: 1, duration: 3 }, 99.6);
-  tl.to(S, { last: 1.16, duration: 3.6, ease: 'none' }, 103.2);
-  tl.to(S, { last2: 1.16, duration: 2.8, ease: 'none' }, 106.8);
-  tl.call(() => { document.getElementById('said').textContent = LAST.join(', '); }, null, 109.6);
   tl.timeScale(Number(params.get('speed')) || 1);
 
   // ---------------------------------------------------------------- her hand on it
@@ -217,20 +217,21 @@ async function start() {
     eyes.mesh.position.copy(vision.root.position).addScaledVector(A, wide ? -2.0 : -2.5).addScaledVector(B, 1.4); eyes.mesh.quaternion.copy(camera.quaternion); eyes.mesh.scale.setScalar(wide ? 0.8 : 1.3);
   }
 
-  // The dark she ends in, and what is written there.
-  const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1), night = new THREE.Scene(), last = LAST.map((l) => createName(l, [1, 0.42, 0.08], 1.1));
+  // The dark she ends in. Behind the letter, gold dust and a few petals, barely lit.
+  const flat = new THREE.OrthographicCamera(-1, 1, 1, -1, -1, 1), night = new THREE.Scene(), after = new THREE.Scene(), afterCam = new THREE.PerspectiveCamera(34, 1, 0.1, 40), dust = createAir(ratio, phone ? 60 : 110);
+  const moon = new THREE.DirectionalLight('#ffd9c0', 0.8); moon.position.set(-3, 5, 4); after.add(dust.group, moon); afterCam.position.set(0, 2.8, 8);
   const shade = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ color: 0, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); shade.renderOrder = -1;
-  night.add(shade, ...last.map((l) => l.mesh));
+  night.add(shade);
   function ending() {
-    flat.left = -aspect; flat.right = aspect; flat.updateProjectionMatrix(); shade.material.opacity = S.dark;
-    const s = Math.min(0.92, aspect * 0.86);
-    last.forEach((l, i) => { l.mesh.visible = (i ? S.last2 : S.last) > 0; l.U.uPen.value = i ? S.last2 : S.last; l.U.uPulse.value = 0.5 + 0.5 * Math.sin(U.uT.value * 1.1); l.mesh.scale.setScalar(s * (i ? 0.8 : 1)); l.mesh.position.y = 0.08 + s * (i ? -0.24 : 0.2); });
-    renderer.render(night, flat);
+    shade.material.opacity = S.dark; renderer.render(night, flat);
   }
 
   let frames = 0;
   function draw() {
-    if (S.dark === 1) { renderer.clear(); ending(); return; } // nothing else is left to see
+    if (S.dark === 1) { // nothing else is left to see
+      const t = Math.max(0, U.uT.value - LETTER_AT); dust.set(t * 0.8, 1, t * 0.55, 0.8);
+      afterCam.aspect = aspect; afterCam.updateProjectionMatrix(); renderer.clear(); renderer.render(after, afterCam); return;
+    }
     const here = root.visible, floored = S.bye < 1;
     if (here && frames++ % (phone ? 4 : 2) === 0) bouquet.shadows();
     renderer.clear(); renderer.render(roomScene, full);
@@ -248,25 +249,26 @@ async function start() {
 
   if (params.has('t')) {
     tl.seek(Math.max(0, Math.min(Number(params.get('t')), END - 0.001)), true);
-    window.__show = (t, view) => { tl.seek(Math.max(0, Math.min(t, END - 0.001)), true); if (view) Object.assign(cam, view); hand.az = hand.taz; hand.el = hand.tel; pose(t); frames = 0; draw(); };
+    window.__show = (t, view) => { tl.seek(Math.max(0, Math.min(t, END - 0.001)), true); if (view) Object.assign(cam, view); hand.az = hand.taz; hand.el = hand.tel; pose(t); letter.set(t - LETTER_AT, 0, true); frames = 0; draw(); };
     window.__show(Number(params.get('t'))); addEventListener('resize', () => window.__show(tl.time()));
   } else {
     // Rehearse once, unseen, so nothing has to load or compile when its moment comes.
     for (const t of [L + 4, K + 4, HEART, D + 3, EYE, EYE + 7, END - 0.01, 0]) { tl.seek(t, true); pose(t || -LEAD); draw(); }
+    S.dark = 1; draw(); S.dark = 0;
     let time = -LEAD, then = 0, slow = 0, seen = 0, playing = false;
     const sound = createSound({ song: SONG, beats: BEATS, lead: LEAD, end: END }), open = document.getElementById('open'), again = document.getElementById('again');
-    const begin = () => { time = -LEAD; playing = true; hand.taz = hand.tel = 0; document.getElementById('said').textContent = ''; sound.open(); for (const b of [open, again]) { b.classList.remove('on'); b.tabIndex = -1; b.blur(); } };
+    const begin = () => { time = Number(params.get('from')) || -LEAD; playing = true; hand.taz = hand.tel = 0; document.getElementById('said').textContent = ''; sound.open(); for (const b of [open, again]) { b.classList.remove('on'); b.tabIndex = -1; b.blur(); } };
     open.addEventListener('click', begin); again.addEventListener('click', begin); open.classList.add('on'); window.__loud = () => sound.level();
     renderer.setAnimationLoop((now) => {
       const dt = Math.min(0.1, then ? (now - then) / 1000 : 0); then = now;
       if (playing) time += dt * tl.timeScale(); tl.time(Math.max(0, Math.min(time, END)), false);
       // If a phone struggles, soften the resolution rather than drop frames.
       if (++seen > 40 && dt < 0.1) { slow = slow * 0.97 + dt * 0.03; if (slow > 0.024 && ratio > 1.3 && seen > 90) { ratio = Math.max(1.25, ratio - 0.25); seen = 0; slow = 0.016; size(); } }
-      pose(time); draw(); window.__time = time;
+      pose(time); letter.set(time - LETTER_AT, dt * tl.timeScale()); draw(); window.__time = time;
       if (playing) { sound.at(time, Math.max(0, U.uT.value - BEATS.pulse) * 1.02, S.beat); if (time > END && !again.classList.contains('on')) { again.classList.add('on'); again.tabIndex = 0; } }
     });
   }
-  window.__plants = plants; window.__info = () => ({ ...renderer.info.render, ratio }); window.__ready = true;
+  window.__plants = plants; window.__end = END; window.__info = () => ({ ...renderer.info.render, ratio }); window.__ready = true;
 }
 
 start().catch((e) => {
